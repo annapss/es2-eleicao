@@ -1,7 +1,9 @@
 // Configuração usada no build de produção (APK).
-// apiUrl: IP da máquina que roda o back-end, na mesma rede do celular. Nunca "localhost".
+// O endereço da API vem de api.config.ts, que fica fora do Git.
+
+import { API_URL } from './api.config';
 
 export const environment = {
   production: true,
-  apiUrl: 'http://192.168.0.7:8080/api',
+  apiUrl: API_URL,
 };

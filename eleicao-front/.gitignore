@@ -65,6 +65,9 @@ yarn-error.log
 testem.log
 /typings
 
+# Configuração local da API (IP da máquina). Modelo: src/environments/api.config.example.ts
+/src/environments/api.config.ts
+
 # System files
 .DS_Store
 Thumbs.db

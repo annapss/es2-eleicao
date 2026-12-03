@@ -27,18 +27,20 @@ Outros comandos:
 
 ## Configuração do endereço da API
 
-A URL da API fica **só** em `src/environments/environment.ts` (desenvolvimento) e `src/environments/environment.prod.ts` (APK):
+A URL da API fica **só** em `src/environments/api.config.ts`, e os dois environments (desenvolvimento e APK) leem dela:
 
 ```ts
-apiUrl: 'http://192.168.0.7:8080/api'
+export const API_URL = 'http://<IP-DA-MAQUINA>:8080/api';
 ```
+
+Esse arquivo **não vai para o Git**, porque cada integrante tem o próprio IP. O `npm install` cria o arquivo a partir do modelo `api.config.example.ts`, se ele ainda não existir. Também dá para copiar o modelo à mão.
 
 Use o IP da máquina que roda o back-end, **nunca `localhost`**: no celular, `localhost` é o próprio celular.
 
-Para trocar o IP:
+Para configurar o IP:
 
 1. No Windows, rode `ipconfig` e copie o "Endereço IPv4" do adaptador Wi-Fi.
-2. Troque o IP nos dois arquivos de environment.
+2. Coloque o IP em `src/environments/api.config.ts`.
 3. Celular e computador precisam estar na mesma rede Wi-Fi.
 
 Se o celular não alcançar a API, libere a porta 8080 no firewall do Windows (PowerShell como administrador):
