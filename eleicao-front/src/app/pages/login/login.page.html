@@ -1,0 +1,66 @@
+<ion-content class="ion-padding">
+  <div class="login conteudo-estreito">
+    <header class="marca">
+      <span class="etiqueta">Simulação</span>
+      <h1>Eleição<br />eletrônica</h1>
+      <p class="texto-secundario">Entre com o usuário e a senha cadastrados pela seção eleitoral.</p>
+    </header>
+
+    <form class="cartao" [formGroup]="form" (ngSubmit)="entrar()" novalidate>
+      @if (erro()) {
+        <div class="aviso-erro" role="alert">
+          <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+          <span>{{ erro() }}</span>
+        </div>
+      }
+
+      <ion-input
+        class="campo"
+        formControlName="login"
+        label="Usuário"
+        labelPlacement="stacked"
+        fill="outline"
+        autocomplete="username"
+        autocapitalize="off"
+        [class.ion-invalid]="campoInvalido('login')"
+        [class.ion-touched]="campoInvalido('login')"
+        errorText="Informe o usuário."
+      ></ion-input>
+
+      <ion-input
+        class="campo"
+        formControlName="senha"
+        label="Senha"
+        labelPlacement="stacked"
+        fill="outline"
+        autocomplete="current-password"
+        [type]="mostrarSenha() ? 'text' : 'password'"
+        [class.ion-invalid]="campoInvalido('senha')"
+        [class.ion-touched]="campoInvalido('senha')"
+        errorText="Informe a senha."
+      >
+        <ion-button
+          slot="end"
+          fill="clear"
+          color="medium"
+          size="small"
+          [attr.aria-label]="mostrarSenha() ? 'Ocultar senha' : 'Mostrar senha'"
+          (click)="mostrarSenha.set(!mostrarSenha())"
+        >
+          <ion-icon slot="icon-only" [name]="mostrarSenha() ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+        </ion-button>
+      </ion-input>
+
+      <ion-button type="submit" expand="block" [disabled]="enviando()">
+        @if (enviando()) {
+          <app-carregando [compacto]="true" />
+        } @else {
+          Entrar
+        }
+      </ion-button>
+    </form>
+
+    <!-- FE-19 (Integrante 3): trocar pelo routerLink da tela de integrantes. -->
+    <p class="rodape texto-secundario">Sistema de Simulação de Eleição Eletrônica</p>
+  </div>
+</ion-content>

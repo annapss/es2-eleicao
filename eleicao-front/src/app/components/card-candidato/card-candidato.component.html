@@ -1,0 +1,23 @@
+<button
+  type="button"
+  class="card-candidato"
+  [class.selecionado]="selecionado()"
+  [attr.aria-pressed]="selecionado()"
+  (click)="selecionar.emit(candidato())"
+>
+  <div class="numero" [attr.aria-label]="'Número ' + candidato().numero">
+    @for (d of digitos(); track $index) {
+      <span class="digito">{{ d }}</span>
+    }
+  </div>
+  <div class="dados">
+    <strong class="nome">{{ candidato().nome }}</strong>
+    <span class="partido">{{ candidato().partido }}</span>
+    @if (mostrarCargo()) {
+      <span class="etiqueta">{{ rotuloCargo() }}</span>
+    }
+  </div>
+  @if (selecionado()) {
+    <ion-icon class="marca" name="checkmark-circle" color="primary" aria-hidden="true"></ion-icon>
+  }
+</button>

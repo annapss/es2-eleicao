@@ -1,0 +1,40 @@
+import { HttpErrorResponse } from '@angular/common/http';
+
+/** Corpo de erro do back-end (record ErroResposta). */
+export interface ErroResposta {
+  status: number;
+  mensagem: string;
+}
+
+/** Erro já tratado, pronto para ser exibido na tela. */
+export interface ErroApi {
+  /** Código HTTP. 0 significa que a API não respondeu (fora do ar ou sem rede). */
+  status: number;
+  mensagem: string;
+}
+
+const MENSAGENS_PADRAO: Record<number, string> = {
+  0: 'Não foi possível conectar ao servidor. Verifique sua conexão e se a API está no ar.',
+  400: 'Dados inválidos.',
+  401: 'Usuário ou senha inválidos.',
+  403: 'Acesso negado.',
+  404: 'Dado não encontrado.',
+  409: 'Conflito: o registro já existe ou está em uso.',
+  422: 'Operação não permitida pelas regras da eleição.',
+};
+
+/** Converte qualquer erro do HttpClient em um ErroApi com mensagem legível. */
+export function paraErroApi(erro: unknown): ErroApi {
+  if (erro instanceof HttpErrorResponse) {
+    const corpo = erro.error as Partial<ErroResposta> | null;
+    const mensagemApi = corpo && typeof corpo.mensagem === 'string' ? corpo.mensagem : '';
+    return {
+      status: erro.status,
+      mensagem:
+        erro.status !== 0 && mensagemApi
+          ? mensagemApi
+          : (MENSAGENS_PADRAO[erro.status] ?? 'Ocorreu um erro inesperado. Tente novamente.'),
+    };
+  }
+  return { status: -1, mensagem: 'Ocorreu um erro inesperado. Tente novamente.' };
+}
