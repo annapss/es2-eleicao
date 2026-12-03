@@ -1,0 +1,60 @@
+.card-candidato {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  font: inherit;
+  text-align: left;
+  color: var(--tinta);
+  background: var(--cartao);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  cursor: pointer;
+}
+
+.card-candidato.selecionado {
+  border-color: var(--verde);
+  box-shadow: 0 0 0 3px var(--verde-fundo), var(--sombra);
+}
+
+.numero {
+  display: flex;
+  gap: 4px;
+}
+
+.digito {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 38px;
+  font-family: var(--fonte-negra);
+  font-size: 1.2rem;
+  border: 1.5px solid var(--linha-forte);
+  border-radius: 6px;
+  background: var(--superficie);
+}
+
+.dados {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nome {
+  font-size: 1rem;
+}
+
+.partido {
+  margin-bottom: 4px;
+  font-size: 0.85rem;
+  color: var(--tinta-2);
+}
+
+.marca {
+  font-size: 26px;
+}

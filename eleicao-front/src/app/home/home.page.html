@@ -1,0 +1,23 @@
+<app-cabecalho titulo="Início">
+  <ion-button slot="acoes" (click)="sair()">
+    <ion-icon slot="start" name="log-out-outline"></ion-icon>
+    Sair
+  </ion-button>
+</app-cabecalho>
+
+<ion-content class="ion-padding">
+  <div class="conteudo-estreito">
+    @if (sessao(); as s) {
+      <section class="cartao">
+        <span class="etiqueta verde">{{ rotuloPerfil() }}</span>
+        <h1>Login realizado</h1>
+        <p class="texto-secundario">
+          Sessão salva no armazenamento do app. Usuário nº {{ s.usuarioId }}.
+          O acesso vale até {{ expiraEm() | date: 'HH:mm' }}.
+        </p>
+      </section>
+    } @else {
+      <app-lista-vazia titulo="Nenhuma sessão" texto="Faça login para continuar." icone="lock-closed-outline" />
+    }
+  </div>
+</ion-content>
