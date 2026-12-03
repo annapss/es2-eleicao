@@ -1,3 +1,39 @@
 <ion-app>
-  <ion-router-outlet></ion-router-outlet>
+  <!-- Menu lateral: só aparece com usuário logado e mostra só os itens do perfil dele. -->
+  <ion-menu contentId="principal" type="overlay" [disabled]="!auth.estaLogado()">
+    <ion-content>
+      <div class="topo-menu">
+        <span class="marca">Eleição</span>
+        <span class="etiqueta verde">{{ rotuloPerfil() }}</span>
+      </div>
+
+      <ion-list lines="none">
+        @for (item of itensMenu(); track item.rota) {
+          <ion-menu-toggle [autoHide]="false">
+            <ion-item
+              button
+              [detail]="false"
+              [routerLink]="item.rota"
+              routerDirection="root"
+              routerLinkActive="ativo"
+            >
+              <ion-icon slot="start" [name]="item.icone" aria-hidden="true"></ion-icon>
+              <ion-label>{{ item.titulo }}</ion-label>
+            </ion-item>
+          </ion-menu-toggle>
+        }
+      </ion-list>
+    </ion-content>
+
+    <ion-footer>
+      <ion-menu-toggle [autoHide]="false">
+        <ion-item button lines="none" [detail]="false" (click)="sair()">
+          <ion-icon slot="start" name="log-out-outline" aria-hidden="true"></ion-icon>
+          <ion-label>Sair</ion-label>
+        </ion-item>
+      </ion-menu-toggle>
+    </ion-footer>
+  </ion-menu>
+
+  <ion-router-outlet id="principal"></ion-router-outlet>
 </ion-app>
