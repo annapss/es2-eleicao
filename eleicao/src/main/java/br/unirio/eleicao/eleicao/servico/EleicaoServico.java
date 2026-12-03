@@ -10,12 +10,16 @@ import br.unirio.eleicao.shared.StatusEleicao;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Service
 public class EleicaoServico {
+    private static final DateTimeFormatter DATA_BR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
     private final EleicaoRepository repositorio;
     private final AutenticacaoServico autenticacao;
 
@@ -26,11 +30,14 @@ public class EleicaoServico {
 
     @Transactional
     public EleicaoDto criar(NovaEleicao dados) {
+        exigirDataFutura(dados.data(), dados.turno());
         if (!dados.horaEncerramento().isAfter(dados.horaAbertura())) {
-            throw new RegraDeNegocioException("O horário de encerramento deve ser posterior ao de abertura");
+            throw new RegraDeNegocioException("No " + dados.turno()
+                    + "º turno, o horário de encerramento deve ser posterior ao de abertura");
         }
-        if (repositorio.contarPorDataETurno(dados.data(), dados.turno()) > 0) {
-            throw new ConflitoException("Já existe eleição nessa data e turno");
+        if (repositorio.contarPorData(dados.data()) > 0) {
+            throw new ConflitoException("Já existe eleição marcada para " + dados.data().format(DATA_BR)
+                    + " (data do " + dados.turno() + "º turno)");
         }
         if (dados.turno() == 2 && repositorio.contarPrimeirosTurnosAntesDe(dados.data()) == 0) {
             throw new RegraDeNegocioException("O 2º turno deve ter data posterior à de um 1º turno cadastrado");
@@ -47,6 +54,8 @@ public class EleicaoServico {
     public List<EleicaoDto> criarDoisTurnos(NovaEleicaoDoisTurnos dados) {
         DadosTurno primeiro = dados.primeiroTurno();
         DadosTurno segundo = dados.segundoTurno();
+        exigirDataFutura(primeiro.data(), 1);
+        exigirDataFutura(segundo.data(), 2);
         if (!segundo.data().isAfter(primeiro.data())) {
             throw new RegraDeNegocioException("A data do 2º turno deve ser posterior à do 1º turno");
         }
@@ -86,6 +95,13 @@ public class EleicaoServico {
     @Transactional
     public void exigirStatus(Long eleicaoId, StatusEleicao esperado) {
         exigir(carregar(eleicaoId), esperado);
+    }
+
+    /** A eleição pode ser marcada para hoje ou depois, nunca para uma data que já passou. */
+    private void exigirDataFutura(LocalDate data, int turno) {
+        if (data.isBefore(LocalDate.now())) {
+            throw new RegraDeNegocioException("A data do " + turno + "º turno não pode estar no passado");
+        }
     }
 
     private void exigir(Eleicao eleicao, StatusEleicao esperado) {

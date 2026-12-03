@@ -49,7 +49,7 @@ class EleicaoServicoTest {
 
     @Test
     void criarGuardaDadosEAutorEDevolveAgendada() {
-        when(repositorio.contarPorDataETurno(DATA, 1)).thenReturn(0L);
+        when(repositorio.contarPorData(DATA)).thenReturn(0L);
         when(autenticacao.usuarioAtual()).thenReturn(new UsuarioAutenticado(7L, Perfil.CHEFE_SECAO));
         when(repositorio.save(any(Eleicao.class))).thenAnswer(chamada -> chamada.getArgument(0));
 
@@ -74,8 +74,8 @@ class EleicaoServicoTest {
     }
 
     @Test
-    void criarRecusaDataETurnoRepetidos() {
-        when(repositorio.contarPorDataETurno(DATA, 1)).thenReturn(1L);
+    void criarRecusaDataJaOcupadaPorOutraEleicao() {
+        when(repositorio.contarPorData(DATA)).thenReturn(1L);
 
         assertThrows(ConflitoException.class,
                 () -> servico.criar(novaEleicao(LocalTime.of(8, 0), LocalTime.of(17, 0))));
@@ -83,8 +83,34 @@ class EleicaoServicoTest {
     }
 
     @Test
+    void criarRecusaDataNoPassado() {
+        LocalDate ontem = LocalDate.now().minusDays(1);
+
+        RegraDeNegocioException erro = assertThrows(RegraDeNegocioException.class,
+                () -> servico.criar(new NovaEleicao(ontem, 1, LocalTime.of(8, 0), LocalTime.of(17, 0))));
+        assertEquals("A data do 1º turno não pode estar no passado", erro.getMessage());
+        verify(repositorio, never()).save(any());
+    }
+
+    @Test
+    void criarDoisTurnosRecusaQualquerTurnoNoPassado() {
+        LocalDate ontem = LocalDate.now().minusDays(1);
+        DadosTurno futuro = new DadosTurno(DATA, LocalTime.of(8, 0), LocalTime.of(17, 0));
+        DadosTurno passado = new DadosTurno(ontem, LocalTime.of(8, 0), LocalTime.of(17, 0));
+
+        RegraDeNegocioException erroPrimeiro = assertThrows(RegraDeNegocioException.class,
+                () -> servico.criarDoisTurnos(new NovaEleicaoDoisTurnos(passado, futuro)));
+        assertEquals("A data do 1º turno não pode estar no passado", erroPrimeiro.getMessage());
+
+        RegraDeNegocioException erroSegundo = assertThrows(RegraDeNegocioException.class,
+                () -> servico.criarDoisTurnos(new NovaEleicaoDoisTurnos(futuro, passado)));
+        assertEquals("A data do 2º turno não pode estar no passado", erroSegundo.getMessage());
+        verify(repositorio, never()).save(any());
+    }
+
+    @Test
     void criarSegundoTurnoExigePrimeiroTurnoComDataAnterior() {
-        when(repositorio.contarPorDataETurno(DATA, 2)).thenReturn(0L);
+        when(repositorio.contarPorData(DATA)).thenReturn(0L);
         when(repositorio.contarPrimeirosTurnosAntesDe(DATA)).thenReturn(0L);
 
         assertThrows(RegraDeNegocioException.class,
@@ -94,7 +120,7 @@ class EleicaoServicoTest {
 
     @Test
     void criarSegundoTurnoDepoisDoPrimeiroEhAceito() {
-        when(repositorio.contarPorDataETurno(DATA, 2)).thenReturn(0L);
+        when(repositorio.contarPorData(DATA)).thenReturn(0L);
         when(repositorio.contarPrimeirosTurnosAntesDe(DATA)).thenReturn(1L);
         when(autenticacao.usuarioAtual()).thenReturn(new UsuarioAutenticado(7L, Perfil.CHEFE_SECAO));
         when(repositorio.save(any(Eleicao.class))).thenAnswer(chamada -> chamada.getArgument(0));
@@ -117,8 +143,8 @@ class EleicaoServicoTest {
     @Test
     void criarDoisTurnosSalvaPrimeiroESegundoTurno() {
         LocalDate dataSegundo = DATA.plusDays(21);
-        when(repositorio.contarPorDataETurno(DATA, 1)).thenReturn(0L);
-        when(repositorio.contarPorDataETurno(dataSegundo, 2)).thenReturn(0L);
+        when(repositorio.contarPorData(DATA)).thenReturn(0L);
+        when(repositorio.contarPorData(dataSegundo)).thenReturn(0L);
         when(repositorio.contarPrimeirosTurnosAntesDe(dataSegundo)).thenReturn(1L);
         when(autenticacao.usuarioAtual()).thenReturn(new UsuarioAutenticado(7L, Perfil.CHEFE_SECAO));
         when(repositorio.save(any(Eleicao.class))).thenAnswer(chamada -> chamada.getArgument(0));

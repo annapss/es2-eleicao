@@ -109,11 +109,27 @@ class EleicaoIntegrationTest {
         criar(ELEICAO, chefe).andExpect(status().isCreated());
 
         criar("""
-                {"data":"2099-10-04","turno":2,"horaAbertura":"08:00","horaEncerramento":"17:00"}
+                {"data":"2099-10-01","turno":2,"horaAbertura":"08:00","horaEncerramento":"17:00"}
                 """, chefe).andExpect(status().isUnprocessableContent());
         criar("""
                 {"data":"2099-10-25","turno":2,"horaAbertura":"08:00","horaEncerramento":"17:00"}
                 """, chefe).andExpect(status().isCreated());
+    }
+
+    @Test
+    void dataJaOcupadaPorEleicaoDeOutroTurnoRetorna409() throws Exception {
+        criarDoisTurnos("2099-10-04", "2099-10-25").andExpect(status().isCreated());
+
+        criarDoisTurnos("2099-10-25", "2099-11-15")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensagem").value("Já existe eleição marcada para 25/10/2099 (data do 1º turno)"));
+    }
+
+    @Test
+    void dataNoPassadoRetorna422() throws Exception {
+        criarDoisTurnos("2000-10-04", "2099-10-25")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.mensagem").value("A data do 1º turno não pode estar no passado"));
     }
 
     @Test
