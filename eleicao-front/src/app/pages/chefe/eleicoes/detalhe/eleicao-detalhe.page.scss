@@ -1,0 +1,44 @@
+.situacao {
+  margin-bottom: 14px;
+  padding: 18px 20px;
+  border-radius: var(--raio);
+
+  p {
+    margin: 10px 0 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+}
+
+.situacao.agendada {
+  background: var(--amarelo-fundo);
+  color: var(--amarelo-tinta);
+}
+
+.situacao.aberta {
+  background: var(--verde-fundo);
+  color: var(--verde-tinta);
+}
+
+.situacao.encerrada {
+  background: var(--superficie);
+  color: var(--tinta-2);
+}
+
+.dados {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 0;
+
+  dt {
+    font-size: 0.8rem;
+    color: var(--tinta-2);
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-family: var(--fonte-negra);
+    font-size: 1.25rem;
+  }
+}

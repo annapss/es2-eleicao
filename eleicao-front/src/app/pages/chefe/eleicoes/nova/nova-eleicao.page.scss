@@ -3,14 +3,16 @@
   font-size: 0.9rem;
 }
 
-.rotulo {
-  margin: 0 0 6px;
-  font-size: 0.85rem;
-  color: var(--tinta-2);
+fieldset {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
 }
 
-.turno {
-  margin-bottom: 16px;
+legend {
+  margin-bottom: 10px;
+  font-family: var(--fonte-negra);
+  font-size: 1rem;
 }
 
 .horarios {
@@ -19,10 +21,19 @@
   gap: 12px;
 }
 
-.erro-horario {
+.erro-campo {
   margin: -6px 0 14px;
   font-size: 0.85rem;
   color: var(--vermelho);
+}
+
+.opcao-segundo-turno {
+  display: flex;
+  margin: 4px 0 18px;
+  padding: 12px 0;
+  border-top: 1px solid var(--linha);
+  border-bottom: 1px solid var(--linha);
+  font-weight: 600;
 }
 
 ion-button[type="submit"] {

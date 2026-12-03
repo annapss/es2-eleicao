@@ -4,7 +4,7 @@
   <div class="conteudo-estreito">
     <form class="cartao" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
       <p class="texto-secundario introducao">
-        A eleição é cadastrada como <strong>Agendada</strong>. A votação só começa quando você abrir a eleição.
+        As eleições são cadastradas como <strong>Agendadas</strong>. A votação só começa quando você abrir a eleição.
       </p>
 
       @if (erro()) {
@@ -14,63 +14,109 @@
         </div>
       }
 
-      <ion-input
-        class="campo"
-        type="date"
-        formControlName="data"
-        label="Data da eleição"
-        labelPlacement="stacked"
-        fill="outline"
-        [class.ion-invalid]="campoInvalido('data')"
-        [class.ion-touched]="campoInvalido('data')"
-        errorText="Informe a data."
-      ></ion-input>
-
-      <p class="rotulo">Turno</p>
-      <ion-segment formControlName="turno" class="turno">
-        <ion-segment-button [value]="1">
-          <ion-label>1º turno</ion-label>
-        </ion-segment-button>
-        <ion-segment-button [value]="2">
-          <ion-label>2º turno</ion-label>
-        </ion-segment-button>
-      </ion-segment>
-
-      <div class="horarios">
-        <ion-input
-          class="campo"
-          type="time"
-          formControlName="horaAbertura"
-          label="Abertura"
-          labelPlacement="stacked"
-          fill="outline"
-          [class.ion-invalid]="campoInvalido('horaAbertura')"
-          [class.ion-touched]="campoInvalido('horaAbertura')"
-          errorText="Informe o horário."
-        ></ion-input>
+      <!-- 1º turno: sempre cadastrado -->
+      <fieldset formGroupName="primeiroTurno">
+        <legend>1º turno</legend>
 
         <ion-input
           class="campo"
-          type="time"
-          formControlName="horaEncerramento"
-          label="Encerramento"
+          type="date"
+          formControlName="data"
+          label="Data"
           labelPlacement="stacked"
           fill="outline"
-          [class.ion-invalid]="campoInvalido('horaEncerramento')"
-          [class.ion-touched]="campoInvalido('horaEncerramento')"
-          errorText="Informe o horário."
+          [class.ion-invalid]="campoInvalido('primeiroTurno', 'data')"
+          [class.ion-touched]="campoInvalido('primeiroTurno', 'data')"
+          errorText="Informe a data."
         ></ion-input>
-      </div>
 
-      @if (horarioInvalido()) {
-        <p class="erro-horario" role="alert">O encerramento deve ser depois da abertura.</p>
+        <div class="horarios">
+          <ion-input
+            class="campo"
+            type="time"
+            formControlName="horaAbertura"
+            label="Abertura"
+            labelPlacement="stacked"
+            fill="outline"
+            [class.ion-invalid]="campoInvalido('primeiroTurno', 'horaAbertura')"
+            [class.ion-touched]="campoInvalido('primeiroTurno', 'horaAbertura')"
+            errorText="Informe o horário."
+          ></ion-input>
+          <ion-input
+            class="campo"
+            type="time"
+            formControlName="horaEncerramento"
+            label="Encerramento"
+            labelPlacement="stacked"
+            fill="outline"
+            [class.ion-invalid]="campoInvalido('primeiroTurno', 'horaEncerramento')"
+            [class.ion-touched]="campoInvalido('primeiroTurno', 'horaEncerramento')"
+            errorText="Informe o horário."
+          ></ion-input>
+        </div>
+
+        @if (horarioInvalido('primeiroTurno')) {
+          <p class="erro-campo" role="alert">O encerramento deve ser depois da abertura.</p>
+        }
+      </fieldset>
+
+      <ion-toggle formControlName="incluirSegundoTurno" justify="space-between" class="opcao-segundo-turno">
+        Cadastrar também o 2º turno
+      </ion-toggle>
+
+      <!-- 2º turno: opcional, com data posterior à do 1º -->
+      @if (form.controls.incluirSegundoTurno.value) {
+        <fieldset formGroupName="segundoTurno">
+          <legend>2º turno</legend>
+
+          <ion-input
+            class="campo"
+            type="date"
+            formControlName="data"
+            label="Data"
+            labelPlacement="stacked"
+            fill="outline"
+            [class.ion-invalid]="campoInvalido('segundoTurno', 'data') || dataSegundoTurnoInvalida()"
+            [class.ion-touched]="campoInvalido('segundoTurno', 'data') || dataSegundoTurnoInvalida()"
+            [errorText]="dataSegundoTurnoInvalida() ? 'Deve ser depois da data do 1º turno.' : 'Informe a data.'"
+          ></ion-input>
+
+          <div class="horarios">
+            <ion-input
+              class="campo"
+              type="time"
+              formControlName="horaAbertura"
+              label="Abertura"
+              labelPlacement="stacked"
+              fill="outline"
+              [class.ion-invalid]="campoInvalido('segundoTurno', 'horaAbertura')"
+              [class.ion-touched]="campoInvalido('segundoTurno', 'horaAbertura')"
+              errorText="Informe o horário."
+            ></ion-input>
+            <ion-input
+              class="campo"
+              type="time"
+              formControlName="horaEncerramento"
+              label="Encerramento"
+              labelPlacement="stacked"
+              fill="outline"
+              [class.ion-invalid]="campoInvalido('segundoTurno', 'horaEncerramento')"
+              [class.ion-touched]="campoInvalido('segundoTurno', 'horaEncerramento')"
+              errorText="Informe o horário."
+            ></ion-input>
+          </div>
+
+          @if (horarioInvalido('segundoTurno')) {
+            <p class="erro-campo" role="alert">O encerramento deve ser depois da abertura.</p>
+          }
+        </fieldset>
       }
 
       <ion-button type="submit" expand="block" [disabled]="enviando()">
         @if (enviando()) {
           <app-carregando [compacto]="true" />
         } @else {
-          Cadastrar eleição
+          {{ form.controls.incluirSegundoTurno.value ? 'Cadastrar os dois turnos' : 'Cadastrar eleição' }}
         }
       </ion-button>
     </form>

@@ -85,6 +85,7 @@ Importe `ComponentesModule` no módulo da sua página.
 | `app-lista-vazia` | Estado padrão de "dados não encontrados" ou lista vazia | `<app-lista-vazia titulo="Nenhum candidato" />` |
 | `app-card-candidato` | Card de candidato com o número no estilo urna | `<app-card-candidato [candidato]="c" [selecionado]="..." (selecionar)="..." />` |
 | `app-status-eleicao` | Selo da situação da eleição: Agendada (amarelo), Aberta (verde), Encerrada (cinza) | `<app-status-eleicao [status]="eleicao.status" />` |
+| `app-acoes-eleicao` | Botões "Abrir votação" (eleição agendada) e "Encerrar votação" (aberta), com confirmação; emite a eleição atualizada pela API | `<app-acoes-eleicao [eleicao]="e" (alterada)="trocar($event)" (desatualizada)="carregar()" />` |
 | pipe `dataBr` | Data da API (`2026-12-03`) no formato brasileiro (`03/12/2026`), sem erro de fuso horário | `{{ eleicao.data \| dataBr }}` |
 
 ## Comunicação com a API

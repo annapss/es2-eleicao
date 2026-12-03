@@ -1,13 +1,21 @@
 import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { NavController } from '@ionic/angular/lazy';
+import { Observable } from 'rxjs';
 
 import { ErroApi, ehErroGlobal } from '../../../../models/erro-api';
 import { EleicaoService } from '../../../../services/eleicao.service';
 import { MensagemService } from '../../../../services/mensagem.service';
-import { encerramentoPosteriorValidator } from '../validadores';
+import { encerramentoPosteriorValidator, segundoTurnoPosteriorValidator } from '../validadores';
 
-/** FE-06: cadastro de eleição pelo Chefe da Seção. A eleição nasce AGENDADA. */
+type Turno = 'primeiroTurno' | 'segundoTurno';
+type CampoTurno = 'data' | 'horaAbertura' | 'horaEncerramento';
+
+/**
+ * FE-06: cadastro de eleição pelo Chefe da Seção. As eleições nascem AGENDADAS.
+ * Cadastra o 1º turno e, se marcado, também o 2º turno, que precisa ter data posterior ao 1º.
+ */
 @Component({
   selector: 'app-nova-eleicao',
   templateUrl: './nova-eleicao.page.html',
@@ -18,30 +26,70 @@ export class NovaEleicaoPage {
   private readonly eleicaoService = inject(EleicaoService);
   private readonly mensagem = inject(MensagemService);
   private readonly nav = inject(NavController);
+  private readonly fb = inject(FormBuilder).nonNullable;
 
-  readonly form = inject(FormBuilder).nonNullable.group(
+  readonly form = this.fb.group(
     {
-      data: ['', [Validators.required]],
-      turno: [1, [Validators.required]],
-      horaAbertura: ['08:00', [Validators.required]],
-      horaEncerramento: ['17:00', [Validators.required]],
+      primeiroTurno: this.turno(),
+      incluirSegundoTurno: false,
+      segundoTurno: this.turno(),
     },
-    { validators: encerramentoPosteriorValidator },
+    { validators: segundoTurnoPosteriorValidator },
   );
 
   readonly enviando = signal(false);
   readonly erro = signal<string | null>(null);
 
-  campoInvalido(nome: 'data' | 'horaAbertura' | 'horaEncerramento'): boolean {
-    const campo = this.form.controls[nome];
-    return campo.invalid && (campo.touched || campo.dirty);
+  constructor() {
+    // O 2º turno começa desabilitado: campos desabilitados não são validados nem enviados.
+    this.form.controls.segundoTurno.disable();
+    this.form.controls.incluirSegundoTurno.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((incluir) => {
+        const segundo = this.form.controls.segundoTurno;
+        if (incluir) {
+          segundo.enable();
+        } else {
+          segundo.disable();
+        }
+      });
   }
 
-  /** Mostra o erro de horário só depois que o usuário mexeu em algum dos horários. */
-  horarioInvalido(): boolean {
-    const { horaAbertura, horaEncerramento } = this.form.controls;
-    const mexeu = horaAbertura.touched || horaAbertura.dirty || horaEncerramento.touched || horaEncerramento.dirty;
-    return this.form.hasError('encerramentoAntes') && mexeu;
+  /** Grupo de data e horários de um turno. */
+  private turno() {
+    return this.fb.group(
+      {
+        data: ['', [Validators.required]],
+        horaAbertura: ['08:00', [Validators.required]],
+        horaEncerramento: ['17:00', [Validators.required]],
+      },
+      { validators: encerramentoPosteriorValidator },
+    );
+  }
+
+  private mexeu(turno: Turno, campos: CampoTurno[]): boolean {
+    return campos.some((c) => {
+      const controle = this.form.controls[turno].get(c);
+      return !!controle && (controle.touched || controle.dirty);
+    });
+  }
+
+  campoInvalido(turno: Turno, campo: CampoTurno): boolean {
+    const controle = this.form.controls[turno].get(campo);
+    return !!controle && controle.invalid && (controle.touched || controle.dirty);
+  }
+
+  /** Erro de horário de um turno, mostrado depois que o usuário mexeu nos horários. */
+  horarioInvalido(turno: Turno): boolean {
+    return (
+      this.form.controls[turno].hasError('encerramentoAntes') &&
+      this.mexeu(turno, ['horaAbertura', 'horaEncerramento'])
+    );
+  }
+
+  /** Erro de data do 2º turno (igual ou anterior à do 1º). */
+  dataSegundoTurnoInvalida(): boolean {
+    return this.form.hasError('segundoTurnoAntes') && this.mexeu('segundoTurno', ['data']);
   }
 
   salvar(): void {
@@ -52,12 +100,19 @@ export class NovaEleicaoPage {
     this.erro.set(null);
     this.enviando.set(true);
 
-    const dados = this.form.getRawValue();
-    this.eleicaoService.criar({ ...dados, turno: Number(dados.turno) }).subscribe({
+    const { primeiroTurno, segundoTurno, incluirSegundoTurno } = this.form.getRawValue();
+    const chamada: Observable<unknown> = incluirSegundoTurno
+      ? this.eleicaoService.criarDoisTurnos({ primeiroTurno, segundoTurno })
+      : this.eleicaoService.criar({ ...primeiroTurno, turno: 1 });
+
+    chamada.subscribe({
       next: () => {
         this.enviando.set(false);
-        this.form.reset();
-        void this.mensagem.sucesso('Eleição cadastrada. Status: Agendada.');
+        void this.mensagem.sucesso(
+          incluirSegundoTurno
+            ? 'Eleições do 1º e 2º turno cadastradas. Status: Agendada.'
+            : 'Eleição cadastrada. Status: Agendada.',
+        );
         void this.nav.navigateBack('/chefe/eleicoes');
       },
       error: (erro: ErroApi) => {

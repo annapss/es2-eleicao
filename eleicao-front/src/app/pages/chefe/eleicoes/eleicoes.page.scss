@@ -11,10 +11,24 @@
     margin: 12px 0 4px;
     font-size: 1.5rem;
   }
+}
 
-  ion-button {
-    margin-top: 14px;
-  }
+/* Parte clicável do card: abre a situação da eleição */
+.resumo {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.seta {
+  font-size: 20px;
+  color: var(--tinta-3);
 }
 
 .turno {

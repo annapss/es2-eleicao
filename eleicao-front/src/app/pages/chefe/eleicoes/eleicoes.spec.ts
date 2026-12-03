@@ -6,7 +6,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { environment } from '../../../../environments/environment';
 import { DataBrPipe } from '../../../components/data-br.pipe';
 import { EleicaoService } from '../../../services/eleicao.service';
-import { encerramentoPosteriorValidator } from './validadores';
+import { encerramentoPosteriorValidator, segundoTurnoPosteriorValidator } from './validadores';
 
 describe('encerramentoPosteriorValidator', () => {
   function grupo(abertura: string, encerramento: string): FormGroup {
@@ -27,6 +27,33 @@ describe('encerramentoPosteriorValidator', () => {
 
   it('não acusa erro enquanto um horário está vazio (o required cuida disso)', () => {
     expect(grupo('', '08:00').hasError('encerramentoAntes')).toBe(false);
+  });
+});
+
+describe('segundoTurnoPosteriorValidator', () => {
+  function form(dataPrimeiro: string, dataSegundo: string, incluirSegundo = true): FormGroup {
+    const f = new FormGroup(
+      {
+        primeiroTurno: new FormGroup({ data: new FormControl(dataPrimeiro) }),
+        segundoTurno: new FormGroup({ data: new FormControl(dataSegundo) }),
+      },
+      { validators: segundoTurnoPosteriorValidator },
+    );
+    if (!incluirSegundo) f.controls.segundoTurno.disable();
+    return f;
+  }
+
+  it('aceita 2º turno com data posterior ao 1º', () => {
+    expect(form('2026-10-04', '2026-10-25').hasError('segundoTurnoAntes')).toBe(false);
+  });
+
+  it('rejeita 2º turno na mesma data ou antes do 1º', () => {
+    expect(form('2026-10-04', '2026-10-04').hasError('segundoTurnoAntes')).toBe(true);
+    expect(form('2026-10-04', '2026-10-01').hasError('segundoTurnoAntes')).toBe(true);
+  });
+
+  it('ignora o 2º turno quando ele não vai ser cadastrado', () => {
+    expect(form('2026-10-04', '2026-10-04', false).hasError('segundoTurnoAntes')).toBe(false);
   });
 });
 
@@ -66,9 +93,35 @@ describe('EleicaoService', () => {
     req.flush({ id: 1, ...dados, status: 'AGENDADA' });
   });
 
+  it('criarDoisTurnos faz POST em /eleicoes/dois-turnos com os dois turnos', () => {
+    const dados = {
+      primeiroTurno: { data: '2026-10-04', horaAbertura: '08:00', horaEncerramento: '17:00' },
+      segundoTurno: { data: '2026-10-25', horaAbertura: '08:00', horaEncerramento: '17:00' },
+    };
+    service.criarDoisTurnos(dados).subscribe();
+    const req = http.expectOne(`${environment.apiUrl}/eleicoes/dois-turnos`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(dados);
+    req.flush([]);
+  });
+
   it('abrir faz POST em /eleicoes/{id}/abertura', () => {
     service.abrir(7).subscribe();
     const req = http.expectOne(`${environment.apiUrl}/eleicoes/7/abertura`);
+    expect(req.request.method).toBe('POST');
+    req.flush({});
+  });
+
+  it('buscar faz GET em /eleicoes/{id}', () => {
+    service.buscar(5).subscribe();
+    const req = http.expectOne(`${environment.apiUrl}/eleicoes/5`);
+    expect(req.request.method).toBe('GET');
+    req.flush({});
+  });
+
+  it('encerrar faz POST em /eleicoes/{id}/encerramento', () => {
+    service.encerrar(5).subscribe();
+    const req = http.expectOne(`${environment.apiUrl}/eleicoes/5/encerramento`);
     expect(req.request.method).toBe('POST');
     req.flush({});
   });
