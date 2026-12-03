@@ -23,6 +23,15 @@ const MENSAGENS_PADRAO: Record<number, string> = {
   422: 'Operação não permitida pelas regras da eleição.',
 };
 
+/**
+ * Erros que o erroInterceptor já avisa sozinho (toast ou volta ao login):
+ * 0 (falha de comunicação), 401 (sessão expirada) e 403 (acesso negado).
+ * A tela usa isto para não mostrar a mesma mensagem de novo.
+ */
+export function ehErroGlobal(erro: ErroApi): boolean {
+  return erro.status === 0 || erro.status === 401 || erro.status === 403;
+}
+
 /** Indica se o valor já é um ErroApi (o erroInterceptor entrega os erros assim). */
 export function ehErroApi(valor: unknown): valor is ErroApi {
   return (

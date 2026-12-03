@@ -1,0 +1,30 @@
+.introducao {
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+}
+
+.rotulo {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  color: var(--tinta-2);
+}
+
+.turno {
+  margin-bottom: 16px;
+}
+
+.horarios {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.erro-horario {
+  margin: -6px 0 14px;
+  font-size: 0.85rem;
+  color: var(--vermelho);
+}
+
+ion-button[type="submit"] {
+  margin-top: 6px;
+}

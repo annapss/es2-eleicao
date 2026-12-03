@@ -1,0 +1,78 @@
+<app-cabecalho titulo="Nova eleição" voltarPara="/chefe/eleicoes" />
+
+<ion-content class="ion-padding">
+  <div class="conteudo-estreito">
+    <form class="cartao" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+      <p class="texto-secundario introducao">
+        A eleição é cadastrada como <strong>Agendada</strong>. A votação só começa quando você abrir a eleição.
+      </p>
+
+      @if (erro()) {
+        <div class="aviso-erro" role="alert">
+          <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+          <span>{{ erro() }}</span>
+        </div>
+      }
+
+      <ion-input
+        class="campo"
+        type="date"
+        formControlName="data"
+        label="Data da eleição"
+        labelPlacement="stacked"
+        fill="outline"
+        [class.ion-invalid]="campoInvalido('data')"
+        [class.ion-touched]="campoInvalido('data')"
+        errorText="Informe a data."
+      ></ion-input>
+
+      <p class="rotulo">Turno</p>
+      <ion-segment formControlName="turno" class="turno">
+        <ion-segment-button [value]="1">
+          <ion-label>1º turno</ion-label>
+        </ion-segment-button>
+        <ion-segment-button [value]="2">
+          <ion-label>2º turno</ion-label>
+        </ion-segment-button>
+      </ion-segment>
+
+      <div class="horarios">
+        <ion-input
+          class="campo"
+          type="time"
+          formControlName="horaAbertura"
+          label="Abertura"
+          labelPlacement="stacked"
+          fill="outline"
+          [class.ion-invalid]="campoInvalido('horaAbertura')"
+          [class.ion-touched]="campoInvalido('horaAbertura')"
+          errorText="Informe o horário."
+        ></ion-input>
+
+        <ion-input
+          class="campo"
+          type="time"
+          formControlName="horaEncerramento"
+          label="Encerramento"
+          labelPlacement="stacked"
+          fill="outline"
+          [class.ion-invalid]="campoInvalido('horaEncerramento')"
+          [class.ion-touched]="campoInvalido('horaEncerramento')"
+          errorText="Informe o horário."
+        ></ion-input>
+      </div>
+
+      @if (horarioInvalido()) {
+        <p class="erro-horario" role="alert">O encerramento deve ser depois da abertura.</p>
+      }
+
+      <ion-button type="submit" expand="block" [disabled]="enviando()">
+        @if (enviando()) {
+          <app-carregando [compacto]="true" />
+        } @else {
+          Cadastrar eleição
+        }
+      </ion-button>
+    </form>
+  </div>
+</ion-content>
