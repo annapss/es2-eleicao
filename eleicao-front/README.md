@@ -84,6 +84,8 @@ Importe `ComponentesModule` no módulo da sua página.
 | `app-mensagem-erro` | Erro com botão "Tentar novamente" | `<app-mensagem-erro [mensagem]="erro" (tentarNovamente)="carregar()" />` |
 | `app-lista-vazia` | Estado padrão de "dados não encontrados" ou lista vazia | `<app-lista-vazia titulo="Nenhum candidato" />` |
 | `app-card-candidato` | Card de candidato com o número no estilo urna | `<app-card-candidato [candidato]="c" [selecionado]="..." (selecionar)="..." />` |
+| `app-status-eleicao` | Selo da situação da eleição: Agendada (amarelo), Aberta (verde), Encerrada (cinza) | `<app-status-eleicao [status]="eleicao.status" />` |
+| pipe `dataBr` | Data da API (`2026-12-03`) no formato brasileiro (`03/12/2026`), sem erro de fuso horário | `{{ eleicao.data \| dataBr }}` |
 
 ## Comunicação com a API
 
@@ -121,6 +123,14 @@ this.eleitorService.buscar(id).subscribe({
   next: (e) => this.eleitor.set(e),
   error: (erro: ErroApi) => this.erro.set(erro),   // erro.status, erro.mensagem
 });
+```
+
+Os status 0, 401 e 403 já foram avisados pelo interceptor. Para não repetir a mensagem na tela, use `ehErroGlobal(erro)` de `models/erro-api.ts`:
+
+```ts
+error: (erro: ErroApi) => {
+  if (!ehErroGlobal(erro)) this.erro.set(erro.mensagem);   // ex.: 409 "Já existe eleição nessa data e turno"
+},
 ```
 
 Se a própria tela mostra o erro e não quer os avisos globais, passe `{ erroNaTela: true }` (ex.: o login, em que 401 é senha errada): `api.post('/auth/login', dados, { erroNaTela: true })`.

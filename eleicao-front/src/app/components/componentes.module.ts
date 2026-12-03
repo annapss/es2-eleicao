@@ -7,6 +7,8 @@ import { CarregandoComponent } from './carregando/carregando.component';
 import { MensagemErroComponent } from './mensagem-erro/mensagem-erro.component';
 import { ListaVaziaComponent } from './lista-vazia/lista-vazia.component';
 import { CardCandidatoComponent } from './card-candidato/card-candidato.component';
+import { StatusEleicaoComponent } from './status-eleicao/status-eleicao.component';
+import { DataBrPipe } from './data-br.pipe';
 
 const COMPONENTES = [
   CabecalhoComponent,
@@ -14,10 +16,12 @@ const COMPONENTES = [
   MensagemErroComponent,
   ListaVaziaComponent,
   CardCandidatoComponent,
+  StatusEleicaoComponent,
+  DataBrPipe,
 ];
 
 /**
- * Componentes reutilizáveis do app.
+ * Componentes (e o pipe dataBr) reutilizáveis do app.
  * Importe este módulo no módulo da sua página para usar os componentes.
  */
 @NgModule({

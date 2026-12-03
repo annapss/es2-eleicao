@@ -30,6 +30,18 @@ const routes: Routes = [
         loadChildren: () =>
           import('./pages/chefe/home/home.module').then((m) => m.ChefeHomePageModule),
       },
+      {
+        // FE-06: cadastro de eleição
+        path: 'eleicoes/nova',
+        loadChildren: () =>
+          import('./pages/chefe/eleicoes/nova/nova-eleicao.module').then((m) => m.NovaEleicaoPageModule),
+      },
+      {
+        // FE-07: lista de eleições, com o botão de abrir a votação
+        path: 'eleicoes',
+        loadChildren: () =>
+          import('./pages/chefe/eleicoes/eleicoes.module').then((m) => m.EleicoesPageModule),
+      },
       { path: '', redirectTo: 'home', pathMatch: 'full' },
     ],
   },

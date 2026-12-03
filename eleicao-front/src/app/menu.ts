@@ -18,6 +18,7 @@ export interface ItemMenu {
  */
 export const ITENS_MENU: ItemMenu[] = [
   { titulo: 'Início', rota: '/chefe/home', icone: 'home-outline', perfis: ['CHEFE_SECAO'] },
+  { titulo: 'Eleições', rota: '/chefe/eleicoes', icone: 'calendar-outline', perfis: ['CHEFE_SECAO'] },
   { titulo: 'Início', rota: '/eleitor/home', icone: 'home-outline', perfis: ['ELEITOR'] },
   { titulo: 'Início', rota: '/candidato/home', icone: 'home-outline', perfis: ['CANDIDATO'] },
 ];

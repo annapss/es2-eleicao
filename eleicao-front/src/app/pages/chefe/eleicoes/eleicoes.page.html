@@ -1,0 +1,58 @@
+<app-cabecalho titulo="Eleições" />
+
+<ion-content class="ion-padding">
+  <ion-refresher slot="fixed" (ionRefresh)="recarregar($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="conteudo-estreito">
+    @if (carregando()) {
+      <app-carregando texto="Buscando eleições..." />
+    } @else if (erro(); as e) {
+      <app-mensagem-erro [mensagem]="e.mensagem" (tentarNovamente)="carregar()" />
+    } @else {
+      @for (eleicao of eleicoes(); track eleicao.id) {
+        <article class="cartao eleicao">
+          <header>
+            <app-status-eleicao [status]="eleicao.status" />
+            <span class="turno">{{ eleicao.turno }}º turno</span>
+          </header>
+
+          <h2>{{ eleicao.data | dataBr }}</h2>
+          <p class="texto-secundario horario">
+            <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+            {{ eleicao.horaAbertura }} às {{ eleicao.horaEncerramento }}
+          </p>
+
+          @if (eleicao.status === 'AGENDADA') {
+            <ion-button expand="block" [disabled]="abrindoId() === eleicao.id" (click)="abrir(eleicao)">
+              @if (abrindoId() === eleicao.id) {
+                <app-carregando [compacto]="true" />
+              } @else {
+                <ion-icon slot="start" name="lock-open-outline"></ion-icon>
+                Abrir votação
+              }
+            </ion-button>
+          }
+        </article>
+      } @empty {
+        <app-lista-vazia
+          titulo="Nenhuma eleição cadastrada"
+          texto="Cadastre a eleição para depois abrir a votação."
+          icone="calendar-outline"
+        >
+          <ion-button routerLink="/chefe/eleicoes/nova">
+            <ion-icon slot="start" name="add-outline"></ion-icon>
+            Cadastrar eleição
+          </ion-button>
+        </app-lista-vazia>
+      }
+    }
+  </div>
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button routerLink="/chefe/eleicoes/nova" aria-label="Cadastrar eleição">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>

@@ -1,0 +1,35 @@
+.eleicao {
+  margin-bottom: 14px;
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  h2 {
+    margin: 12px 0 4px;
+    font-size: 1.5rem;
+  }
+
+  ion-button {
+    margin-top: 14px;
+  }
+}
+
+.turno {
+  font-weight: 700;
+  color: var(--tinta-2);
+}
+
+.horario {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+/* Espaço para o botão flutuante não cobrir o último card */
+.conteudo-estreito {
+  padding-bottom: 80px;
+}
