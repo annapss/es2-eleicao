@@ -23,8 +23,25 @@ const MENSAGENS_PADRAO: Record<number, string> = {
   422: 'Operação não permitida pelas regras da eleição.',
 };
 
-/** Converte qualquer erro do HttpClient em um ErroApi com mensagem legível. */
+/** Indica se o valor já é um ErroApi (o erroInterceptor entrega os erros assim). */
+export function ehErroApi(valor: unknown): valor is ErroApi {
+  return (
+    typeof valor === 'object' &&
+    valor !== null &&
+    !(valor instanceof HttpErrorResponse) &&
+    typeof (valor as ErroApi).status === 'number' &&
+    typeof (valor as ErroApi).mensagem === 'string'
+  );
+}
+
+/**
+ * Converte qualquer erro em um ErroApi com mensagem legível.
+ * Aceita o HttpErrorResponse do HttpClient ou um ErroApi já convertido pelo erroInterceptor.
+ */
 export function paraErroApi(erro: unknown): ErroApi {
+  if (ehErroApi(erro)) {
+    return erro;
+  }
   if (erro instanceof HttpErrorResponse) {
     const corpo = erro.error as Partial<ErroResposta> | null;
     const mensagemApi = corpo && typeof corpo.mensagem === 'string' ? corpo.mensagem : '';

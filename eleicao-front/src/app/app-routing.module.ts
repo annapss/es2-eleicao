@@ -1,25 +1,64 @@
 import { NgModule } from '@angular/core';
 import { PreloadAllModules, RouterModule, Routes } from '@angular/router';
 
+import { perfilGuard } from './guards/perfil.guard';
+import { visitanteGuard } from './guards/visitante.guard';
+
+/**
+ * Rotas do app, agrupadas por perfil.
+ *
+ * Cada grupo (chefe, eleitor, candidato) é protegido pelo perfilGuard com
+ * canActivateChild: toda tela filha só abre para aquele perfil, e a sessão é
+ * conferida a cada navegação. Para criar uma tela do seu perfil, acrescente-a
+ * em `children` do grupo correspondente (e o item em menu.ts).
+ *
+ * Tela aberta a mais de um perfil (ex.: resultado, FE-27) fica fora dos grupos:
+ *   { path: 'resultado', canActivate: [perfilGuard('CHEFE_SECAO', 'ELEITOR', 'CANDIDATO')], loadChildren: ... }
+ */
 const routes: Routes = [
   {
     path: 'login',
+    canActivate: [visitanteGuard],
     loadChildren: () => import('./pages/login/login.module').then((m) => m.LoginPageModule),
   },
   {
-    // Provisória: a FE-05 troca pelas homes de cada perfil, protegidas por guards.
-    path: 'home',
-    loadChildren: () => import('./home/home.module').then((m) => m.HomePageModule),
+    path: 'chefe',
+    canActivateChild: [perfilGuard('CHEFE_SECAO')],
+    children: [
+      {
+        path: 'home',
+        loadChildren: () =>
+          import('./pages/chefe/home/home.module').then((m) => m.ChefeHomePageModule),
+      },
+      { path: '', redirectTo: 'home', pathMatch: 'full' },
+    ],
   },
   {
-    path: '',
-    redirectTo: 'login',
-    pathMatch: 'full',
+    path: 'eleitor',
+    canActivateChild: [perfilGuard('ELEITOR')],
+    children: [
+      {
+        path: 'home',
+        loadChildren: () =>
+          import('./pages/eleitor/home/home.module').then((m) => m.EleitorHomePageModule),
+      },
+      { path: '', redirectTo: 'home', pathMatch: 'full' },
+    ],
   },
   {
-    path: '**',
-    redirectTo: 'login',
+    path: 'candidato',
+    canActivateChild: [perfilGuard('CANDIDATO')],
+    children: [
+      {
+        path: 'home',
+        loadChildren: () =>
+          import('./pages/candidato/home/home.module').then((m) => m.CandidatoHomePageModule),
+      },
+      { path: '', redirectTo: 'home', pathMatch: 'full' },
+    ],
   },
+  { path: '', redirectTo: 'login', pathMatch: 'full' },
+  { path: '**', redirectTo: 'login' },
 ];
 
 @NgModule({

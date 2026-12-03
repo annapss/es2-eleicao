@@ -57,11 +57,18 @@ O back-end aceita conexões da rede (o Spring escuta em todas as interfaces) e l
 
 ```
 src/app/
-  components/   componentes reutilizáveis (ComponentesModule)
-  models/       tipos que espelham os DTOs e enums do back-end
-  services/     comunicação com a API e sessão (AuthService)
-  pages/        telas (cada uma com o seu módulo lazy)
-  home/         tela provisória após o login (substituída na FE-05)
+  components/     componentes reutilizáveis (ComponentesModule)
+  guards/         proteção das rotas por perfil (perfilGuard, visitanteGuard)
+  interceptors/   token em toda requisição e tratamento central de erros
+  models/         tipos que espelham os DTOs e enums do back-end
+  services/       ApiService, AuthService, MensagemService
+  pages/
+    login/
+    chefe/        telas do Chefe da Seção (home, ...)
+    eleitor/      telas do Eleitor
+    candidato/    telas do Candidato
+  menu.ts         itens do menu lateral, por perfil
+  app-routing.module.ts   rotas agrupadas por perfil
 src/theme/variables.scss   cores, fontes e modo escuro
 src/global.scss            estilos globais (botões, cards, campos, etiquetas)
 ```
@@ -78,15 +85,108 @@ Importe `ComponentesModule` no módulo da sua página.
 | `app-lista-vazia` | Estado padrão de "dados não encontrados" ou lista vazia | `<app-lista-vazia titulo="Nenhum candidato" />` |
 | `app-card-candidato` | Card de candidato com o número no estilo urna | `<app-card-candidato [candidato]="c" [selecionado]="..." (selecionar)="..." />` |
 
-Para converter um erro do `HttpClient` em mensagem legível, use `paraErroApi(erro)` de `models/erro-api.ts`. Ele usa a `mensagem` devolvida pelo back-end e trata o status 0 (API fora do ar ou sem rede).
+## Comunicação com a API
+
+Todas as chamadas passam pelo `ApiService` (`services/api.service.ts`). Os caminhos são relativos a `apiUrl`, que já termina em `/api`:
+
+```ts
+@Injectable({ providedIn: 'root' })
+export class EleitorService {
+  private readonly api = inject(ApiService);
+
+  listar() { return this.api.get<Eleitor[]>('/eleitores'); }
+  buscar(id: number) { return this.api.get<Eleitor>(`/eleitores/${id}`); }
+  criar(dados: NovoEleitor) { return this.api.post<Eleitor>('/eleitores', dados); }
+  excluir(id: number) { return this.api.delete(`/eleitores/${id}`); }
+}
+```
+
+Dois interceptors (`interceptors/`, registrados em `app.module.ts`) atuam em toda requisição:
+
+- **`authInterceptor`** envia `Authorization: Bearer <token>` quando há sessão.
+- **`erroInterceptor`** converte todo erro em `ErroApi` (`{status, mensagem}`, com a mensagem do back-end quando existe) e faz o tratamento global:
+
+| Status | O que acontece |
+|---|---|
+| 0 (API fora do ar ou sem rede) | aviso "Não foi possível conectar ao servidor..." |
+| 401 (token ausente ou expirado) | encerra a sessão, volta ao login e avisa "Sua sessão expirou" |
+| 403 (perfil sem permissão) | aviso "Acesso negado" |
+| 404 | sem aviso global: a tela mostra `app-lista-vazia` ou `app-mensagem-erro` |
+| 400, 409, 422 | sem aviso global: a tela mostra `erro.mensagem` (ex.: "Já votou para este cargo") |
+
+Na tela, o erro chega pronto:
+
+```ts
+this.eleitorService.buscar(id).subscribe({
+  next: (e) => this.eleitor.set(e),
+  error: (erro: ErroApi) => this.erro.set(erro),   // erro.status, erro.mensagem
+});
+```
+
+Se a própria tela mostra o erro e não quer os avisos globais, passe `{ erroNaTela: true }` (ex.: o login, em que 401 é senha errada): `api.post('/auth/login', dados, { erroNaTela: true })`.
+
+### Mensagens e confirmações
+
+`MensagemService` (`services/mensagem.service.ts`):
+
+- `sucesso(texto)`, `erro(texto)` e `aviso(texto)` mostram um aviso rápido (toast).
+- `await confirmar(titulo, texto, textoBotao)` abre uma confirmação e devolve `true` ou `false`.
+
+```ts
+if (await this.mensagem.confirmar('Excluir eleitor', 'Esta ação não pode ser desfeita.', 'Excluir')) {
+  this.eleitorService.excluir(id).subscribe({
+    next: () => this.mensagem.sucesso('Eleitor excluído.'),
+    error: (erro: ErroApi) => this.mensagem.erro(erro.mensagem),
+  });
+}
+```
 
 ## Autenticação
 
 `AuthService` (`services/auth.service.ts`):
 
 - `login({login, senha})` chama `POST /api/auth/login`, lê o perfil e a expiração do JWT e guarda a sessão com `@capacitor/preferences`.
-- `sessao()`, `perfil()` e `estaLogado()` são signals. `token()` devolve o token, ou `null` se ele expirou. `logout()` limpa a sessão.
+- `sessao()`, `perfil()` e `estaLogado()` são signals. `token()` devolve o token, ou `null` se ele expirou.
+- `sair()` limpa a sessão e volta ao login sem deixar a tela anterior no histórico. `encerrarSessao(motivo)` faz o mesmo e mostra o motivo; é usado no 401.
 - A sessão salva é recuperada ao abrir o app (`provideAppInitializer` em `app.module.ts`).
+
+## Perfis, rotas e menu
+
+Depois do login, cada perfil vai para a sua home (`HOME_DO_PERFIL` em `models/perfil.ts`):
+
+| Perfil | Home | Grupo de rotas |
+|---|---|---|
+| Chefe da Seção (`CHEFE_SECAO`) | `/chefe/home` | `/chefe/...` |
+| Eleitor (`ELEITOR`) | `/eleitor/home` | `/eleitor/...` |
+| Candidato (`CANDIDATO`) | `/candidato/home` | `/candidato/...` |
+
+Os guards (`guards/`) controlam o acesso:
+
+- **`perfilGuard(...perfis)`**: sem sessão, vai para o login; com perfil errado, mostra "Acesso negado" e volta para a home do próprio perfil.
+- **`visitanteGuard`**: quem já está logado e abre o login vai direto para a sua home.
+
+### Como criar uma tela do seu perfil
+
+1. Crie a página em `src/app/pages/<perfil>/<tela>/`, com o próprio módulo, como em `pages/chefe/home/`.
+2. Acrescente a rota em `children` do grupo do seu perfil, em `app-routing.module.ts`. O `perfilGuard` do grupo já protege a tela:
+
+   ```ts
+   { path: 'eleitores', loadChildren: () => import('./pages/chefe/eleitores/eleitores.module').then((m) => m.EleitoresPageModule) },
+   ```
+
+3. Acrescente o item no menu, em `menu.ts`:
+
+   ```ts
+   { titulo: 'Eleitores', rota: '/chefe/eleitores', icone: 'people-outline', perfis: ['CHEFE_SECAO'] },
+   ```
+
+Uma tela aberta a mais de um perfil (ex.: resultado, FE-27) fica fora dos grupos e recebe o guard com todos os perfis permitidos:
+
+```ts
+{ path: 'resultado', canActivate: [perfilGuard('CHEFE_SECAO', 'ELEITOR', 'CANDIDATO')], loadChildren: ... },
+```
+
+O menu lateral (`app.component.html`) só aparece com usuário logado, mostra só os itens do perfil e tem o botão "Sair".
 
 ## Estilo
 

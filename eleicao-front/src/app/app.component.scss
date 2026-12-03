@@ -1,0 +1,38 @@
+.topo-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 28px 20px 16px;
+  border-bottom: 1px solid var(--linha);
+}
+
+.marca {
+  font-family: var(--fonte-negra);
+  font-size: 1.5rem;
+}
+
+ion-list {
+  padding: 8px;
+}
+
+ion-item {
+  --border-radius: 12px;
+  --background: transparent;
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+
+ion-item.ativo {
+  --background: var(--verde-fundo);
+  --color: var(--verde-tinta);
+}
+
+ion-item.ativo ion-icon {
+  color: var(--verde-tinta);
+}
+
+ion-footer {
+  padding: 8px;
+  border-top: 1px solid var(--linha);
+}

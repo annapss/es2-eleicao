@@ -4,6 +4,7 @@ import { NavController } from '@ionic/angular/lazy';
 
 import { AuthService } from '../../services/auth.service';
 import { paraErroApi } from '../../models/erro-api';
+import { HOME_DO_PERFIL } from '../../models/perfil';
 
 @Component({
   selector: 'app-login',
@@ -38,10 +39,9 @@ export class LoginPage {
     this.enviando.set(true);
     try {
       const { login, senha } = this.form.getRawValue();
-      await this.auth.login({ login: login.trim(), senha });
+      const sessao = await this.auth.login({ login: login.trim(), senha });
       this.form.reset();
-      // FE-05 vai trocar por: home de acordo com o perfil.
-      await this.nav.navigateRoot('/home');
+      await this.nav.navigateRoot(HOME_DO_PERFIL[sessao.perfil]);
     } catch (e) {
       const erro = paraErroApi(e);
       this.erro.set(
