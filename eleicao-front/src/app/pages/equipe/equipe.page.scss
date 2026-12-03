@@ -1,0 +1,15 @@
+.lista-integrantes {
+  padding: 8px 0;
+  background: transparent;
+
+  ion-item {
+    margin-bottom: 10px;
+    --background: var(--cartao);
+    --border-radius: var(--raio);
+  }
+
+  ion-icon {
+    color: var(--verde-tinta);
+    font-size: 1.5rem;
+  }
+}

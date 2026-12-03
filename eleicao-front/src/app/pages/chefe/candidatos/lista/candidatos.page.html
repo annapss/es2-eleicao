@@ -1,0 +1,93 @@
+<app-cabecalho titulo="Candidatos" />
+
+<ion-content class="ion-padding">
+  <ion-refresher slot="fixed" (ionRefresh)="recarregar($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="conteudo-estreito">
+    <form class="cartao filtros" [formGroup]="filtros" (ngSubmit)="carregar()">
+      <ion-select
+        class="campo"
+        formControlName="eleicaoId"
+        label="Eleição"
+        labelPlacement="stacked"
+        fill="outline"
+        interface="popover"
+      >
+        <ion-select-option [value]="0">Todas as eleições</ion-select-option>
+        @for (eleicao of eleicoes(); track eleicao.id) {
+          <ion-select-option [value]="eleicao.id">
+            {{ eleicao.data | dataBr }} — {{ eleicao.turno }}º turno
+          </ion-select-option>
+        }
+      </ion-select>
+
+      <ion-select
+        class="campo"
+        formControlName="cargo"
+        label="Cargo"
+        labelPlacement="stacked"
+        fill="outline"
+        interface="popover"
+      >
+        <ion-select-option value="">Todos os cargos</ion-select-option>
+        @for (cargo of cargos; track cargo) {
+          <ion-select-option [value]="cargo">{{ rotuloCargo[cargo] }}</ion-select-option>
+        }
+      </ion-select>
+
+      <ion-button type="submit" expand="block">
+        <ion-icon slot="start" name="search-outline"></ion-icon>
+        Filtrar
+      </ion-button>
+    </form>
+
+    @if (carregando()) {
+      <app-carregando texto="Buscando candidatos..." />
+    } @else if (erro(); as e) {
+      <app-mensagem-erro [mensagem]="e.mensagem" (tentarNovamente)="carregar()" />
+    } @else {
+      @for (candidato of candidatos(); track candidato.id) {
+        <app-card-candidato
+          class="cartao candidato"
+          [candidato]="candidato"
+          [modoAdministracao]="true"
+        >
+          <div class="acoes" acoes-candidato>
+            <ion-button fill="outline" [routerLink]="['/chefe/candidatos', candidato.id, 'editar']">
+              <ion-icon slot="start" name="create-outline"></ion-icon>
+              Editar
+            </ion-button>
+            <ion-button
+              color="danger"
+              fill="clear"
+              [disabled]="excluindoId() === candidato.id"
+              (click)="excluir(candidato)"
+            >
+              <ion-icon slot="start" name="trash-outline"></ion-icon>
+              Excluir
+            </ion-button>
+          </div>
+        </app-card-candidato>
+      } @empty {
+        <app-lista-vazia
+          titulo="Nenhum candidato encontrado"
+          texto="Ajuste os filtros ou cadastre um candidato para esta eleição."
+          icone="people-outline"
+        >
+          <ion-button routerLink="/chefe/candidatos/novo">
+            <ion-icon slot="start" name="add-outline"></ion-icon>
+            Cadastrar candidato
+          </ion-button>
+        </app-lista-vazia>
+      }
+    }
+  </div>
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button routerLink="/chefe/candidatos/novo" aria-label="Cadastrar candidato">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>

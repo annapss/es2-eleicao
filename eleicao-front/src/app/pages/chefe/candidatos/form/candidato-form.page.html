@@ -1,0 +1,162 @@
+<app-cabecalho
+  [titulo]="editando() ? 'Editar candidato' : 'Cadastrar candidato'"
+  voltarPara="/chefe/candidatos"
+/>
+
+<ion-content class="ion-padding">
+  <div class="conteudo-estreito">
+    @if (carregando()) {
+      <app-carregando texto="Carregando dados..." />
+    } @else if (erro() && partidos().length === 0 && editando()) {
+      <app-mensagem-erro [mensagem]="erro()!" (tentarNovamente)="ionViewWillEnter()" />
+    } @else {
+      <form class="cartao" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+        @if (erro()) {
+          <div class="aviso-erro" role="alert">
+            <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+            <span>{{ erro() }}</span>
+          </div>
+        }
+
+        <ion-input
+          class="campo"
+          formControlName="nome"
+          label="Nome completo"
+          labelPlacement="stacked"
+          fill="outline"
+          autocomplete="name"
+          [class.ion-invalid]="campoInvalido('nome')"
+          [class.ion-touched]="campoInvalido('nome')"
+          errorText="Informe o nome completo."
+        ></ion-input>
+
+        <ion-input
+          class="campo"
+          type="date"
+          formControlName="dataNascimento"
+          label="Data de nascimento"
+          labelPlacement="stacked"
+          fill="outline"
+          [max]="hoje"
+          [class.ion-invalid]="campoInvalido('dataNascimento')"
+          [class.ion-touched]="campoInvalido('dataNascimento')"
+          [errorText]="erroDataNascimento()"
+        ></ion-input>
+
+        <ion-input
+          class="campo"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          step="1"
+          formControlName="numero"
+          label="Número eleitoral"
+          labelPlacement="stacked"
+          fill="outline"
+          [class.ion-invalid]="campoInvalido('numero')"
+          [class.ion-touched]="campoInvalido('numero')"
+          errorText="Informe um número inteiro positivo."
+        ></ion-input>
+
+        <ion-select
+          class="campo"
+          formControlName="partidoId"
+          label="Partido"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          placeholder="Selecione um partido"
+          [class.ion-invalid]="campoInvalido('partidoId')"
+          [class.ion-touched]="campoInvalido('partidoId')"
+          errorText="Selecione um partido."
+        >
+          @for (partido of partidos(); track partido.id) {
+            <ion-select-option [value]="partido.id">{{ partido.sigla }} — {{ partido.nome }}</ion-select-option>
+          }
+        </ion-select>
+        @if (partidos().length === 0) {
+          <p class="texto-secundario aviso-lista">Nenhum partido cadastrado. Cadastre um partido antes de incluir candidatos.</p>
+        }
+
+        <ion-select
+          class="campo"
+          formControlName="cargo"
+          label="Cargo"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          placeholder="Selecione um cargo"
+          [class.ion-invalid]="campoInvalido('cargo')"
+          [class.ion-touched]="campoInvalido('cargo')"
+          errorText="Selecione um cargo."
+        >
+          @for (cargo of cargos; track cargo) {
+            <ion-select-option [value]="cargo">{{ rotuloCargo[cargo] }}</ion-select-option>
+          }
+        </ion-select>
+
+        @if (!editando()) {
+          <ion-select
+            class="campo"
+            formControlName="eleicaoId"
+            label="Eleição"
+            labelPlacement="stacked"
+            fill="outline"
+            interface="popover"
+            placeholder="Selecione uma eleição agendada"
+            [class.ion-invalid]="campoInvalido('eleicaoId')"
+            [class.ion-touched]="campoInvalido('eleicaoId')"
+            errorText="Selecione uma eleição."
+          >
+            @for (eleicao of eleicoes(); track eleicao.id) {
+              <ion-select-option [value]="eleicao.id">
+                {{ eleicao.data | dataBr }} — {{ eleicao.turno }}º turno
+              </ion-select-option>
+            }
+          </ion-select>
+          @if (eleicoes().length === 0) {
+            <p class="texto-secundario aviso-lista">Não há eleições agendadas disponíveis.</p>
+          }
+        } @else if (form.controls.eleicaoId.value; as eleicaoId) {
+          <p class="texto-secundario aviso-lista">A eleição vinculada (ID {{ eleicaoId }}) não pode ser alterada.</p>
+        }
+
+        @if (!editando()) {
+          <ion-input
+            class="campo"
+            formControlName="login"
+            label="Login do candidato"
+            labelPlacement="stacked"
+            fill="outline"
+            autocomplete="username"
+            autocapitalize="off"
+            [class.ion-invalid]="campoInvalido('login')"
+            [class.ion-touched]="campoInvalido('login')"
+            errorText="Informe o login."
+          ></ion-input>
+
+          <ion-input
+            class="campo"
+            type="password"
+            formControlName="senha"
+            label="Senha inicial"
+            labelPlacement="stacked"
+            fill="outline"
+            autocomplete="new-password"
+            [class.ion-invalid]="campoInvalido('senha')"
+            [class.ion-touched]="campoInvalido('senha')"
+            errorText="Informe a senha inicial."
+          ></ion-input>
+        }
+
+        <ion-button type="submit" expand="block" [disabled]="enviando()">
+          @if (enviando()) {
+            <app-carregando [compacto]="true" />
+          } @else {
+            {{ editando() ? 'Salvar alterações' : 'Cadastrar candidato' }}
+          }
+        </ion-button>
+      </form>
+    }
+  </div>
+</ion-content>

@@ -30,6 +30,24 @@
   }
 }
 
+.resumo-eleicao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+
+  h2 {
+    margin: 12px 0 4px;
+    font-size: 1.15rem;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
 .icone {
   display: grid;
   place-items: center;
