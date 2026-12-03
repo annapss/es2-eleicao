@@ -1,0 +1,20 @@
+<app-cabecalho titulo="Integrantes" />
+
+<ion-content class="ion-padding">
+  <div class="conteudo-estreito">
+    <section class="cartao">
+      <span class="etiqueta verde">Equipe do projeto</span>
+      <h1>Quem somos</h1>
+      <p class="texto-secundario">Integrantes responsáveis pelo Sistema de Simulação de Eleição Eletrônica.</p>
+    </section>
+
+    <ion-list lines="none" class="lista-integrantes">
+      @for (integrante of integrantes; track integrante) {
+        <ion-item class="cartao">
+          <ion-icon slot="start" name="person-circle-outline" aria-hidden="true"></ion-icon>
+          <ion-label>{{ integrante }}</ion-label>
+        </ion-item>
+      }
+    </ion-list>
+  </div>
+</ion-content>

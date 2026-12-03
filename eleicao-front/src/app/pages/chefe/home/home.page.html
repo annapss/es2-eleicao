@@ -1,21 +1,86 @@
 <app-cabecalho titulo="Início" />
 
 <ion-content class="ion-padding">
+  <ion-refresher slot="fixed" (ionRefresh)="recarregar($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
   <div class="conteudo-estreito">
     <section class="cartao">
       <span class="etiqueta verde">Chefe da Seção</span>
       <h1>Bem-vindo</h1>
-      <p class="texto-secundario">Gerencie a eleição, os eleitores e os candidatos da seção.</p>
+      <p class="texto-secundario">Gerencie as eleições e os candidatos da seção.</p>
     </section>
 
-    <h2 class="titulo-secao">Atalhos</h2>
+    <h2 class="titulo-secao">Situação da eleição</h2>
+    @if (carregando()) {
+      <app-carregando texto="Consultando a eleição..." />
+    } @else if (erro(); as e) {
+      <app-mensagem-erro [mensagem]="e.mensagem" (tentarNovamente)="carregar()" />
+    } @else if (eleicaoAtual(); as eleicao) {
+      <a
+        class="cartao resumo-eleicao"
+        [routerLink]="['/chefe/eleicoes', eleicao.id]"
+        routerDirection="forward"
+      >
+        <div>
+          <app-status-eleicao [status]="eleicao.status" />
+          <h2>{{ eleicao.data | dataBr }} · {{ eleicao.turno }}º turno</h2>
+          <p class="texto-secundario">{{ eleicao.horaAbertura }} às {{ eleicao.horaEncerramento }}</p>
+        </div>
+        <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+      </a>
+    } @else {
+      <app-lista-vazia
+        titulo="Nenhuma eleição cadastrada"
+        texto="Cadastre uma eleição para acompanhar sua situação aqui."
+        icone="calendar-outline"
+      >
+        <ion-button routerLink="/chefe/eleicoes/nova">Cadastrar eleição</ion-button>
+      </app-lista-vazia>
+    }
 
-    <!-- FE-18 (Integrante 3): acrescentar aqui os atalhos de eleitores, candidatos, acompanhamento e resultado. -->
+    <h2 class="titulo-secao">Atalhos</h2>
     <nav class="atalhos">
+      <a class="atalho" routerLink="/chefe/eleicoes" routerDirection="forward">
+        <span class="icone"><ion-icon name="calendar-outline" aria-hidden="true"></ion-icon></span>
+        <strong>Eleições</strong>
+        <span class="texto-secundario">Consultar e gerenciar eleições</span>
+      </a>
       <a class="atalho" routerLink="/chefe/eleicoes/nova" routerDirection="forward">
         <span class="icone"><ion-icon name="add-circle-outline" aria-hidden="true"></ion-icon></span>
         <strong>Nova eleição</strong>
         <span class="texto-secundario">Cadastrar data, turno e horários</span>
+      </a>
+      <a class="atalho" routerLink="/chefe/eleitores" routerDirection="forward">
+        <span class="icone"><ion-icon name="people-outline" aria-hidden="true"></ion-icon></span>
+        <strong>Eleitores</strong>
+        <span class="texto-secundario">Consultar e gerenciar eleitores</span>
+      </a>
+      <a class="atalho" routerLink="/chefe/candidatos" routerDirection="forward">
+        <span class="icone"><ion-icon name="people-outline" aria-hidden="true"></ion-icon></span>
+        <strong>Candidatos</strong>
+        <span class="texto-secundario">Consultar e gerenciar candidatos</span>
+      </a>
+      <a class="atalho" routerLink="/chefe/candidatos/novo" routerDirection="forward">
+        <span class="icone"><ion-icon name="person-add-outline" aria-hidden="true"></ion-icon></span>
+        <strong>Novo candidato</strong>
+        <span class="texto-secundario">Cadastrar candidato para uma eleição</span>
+      </a>
+      <a class="atalho" routerLink="/chefe/acompanhamento" routerDirection="forward">
+        <span class="icone"><ion-icon name="stats-chart-outline" aria-hidden="true"></ion-icon></span>
+        <strong>Acompanhamento</strong>
+        <span class="texto-secundario">Acompanhar a evolução da votação</span>
+      </a>
+      <a class="atalho" routerLink="/resultado" routerDirection="forward">
+        <span class="icone"><ion-icon name="trophy-outline" aria-hidden="true"></ion-icon></span>
+        <strong>Resultado</strong>
+        <span class="texto-secundario">Consultar o resultado após o encerramento</span>
+      </a>
+      <a class="atalho" routerLink="/equipe" routerDirection="forward">
+        <span class="icone"><ion-icon name="people-circle-outline" aria-hidden="true"></ion-icon></span>
+        <strong>Integrantes</strong>
+        <span class="texto-secundario">Conheça a equipe do projeto</span>
       </a>
     </nav>
   </div>

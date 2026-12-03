@@ -11,6 +11,7 @@ import { ROTULO_CARGO } from '../../models/cargo';
  *
  * Com `mostrarCargo` = false, esconde o cargo (útil em listas já agrupadas por cargo).
  * O evento `selecionar` dispara ao tocar no card.
+ * `modoAdministracao` exibe os dados e projeta ações de gerenciamento sem interação de seleção.
  */
 @Component({
   selector: 'app-card-candidato',
@@ -22,6 +23,7 @@ export class CardCandidatoComponent {
   readonly candidato = input.required<Candidato>();
   readonly selecionado = input(false);
   readonly mostrarCargo = input(true);
+  readonly modoAdministracao = input(false);
   readonly selecionar = output<Candidato>();
 
   readonly digitos = computed(() => String(this.candidato().numero).split(''));

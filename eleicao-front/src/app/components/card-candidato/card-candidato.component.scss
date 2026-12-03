@@ -1,3 +1,16 @@
+:host {
+  display: block;
+}
+
+.card-candidato-wrapper {
+  display: block;
+}
+
+.card-candidato-wrapper.administrativo {
+  display: flex;
+  flex-direction: column;
+}
+
 .card-candidato {
   display: flex;
   align-items: center;
@@ -57,4 +70,24 @@
 
 .marca {
   font-size: 26px;
+}
+
+.detalhes-administrativos {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dados-administrativos {
+  min-width: 0;
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: 1.1rem;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.85rem;
+  }
 }

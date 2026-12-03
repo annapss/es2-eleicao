@@ -50,8 +50,18 @@ const routes: Routes = [
         loadChildren: () =>
           import('./pages/chefe/eleicoes/eleicoes.module').then((m) => m.EleicoesPageModule),
       },
+      {
+        // FE-14 a FE-17: cadastro e gerenciamento de candidatos.
+        path: 'candidatos',
+        loadChildren: () =>
+          import('./pages/chefe/candidatos/candidatos.module').then((m) => m.CandidatosPageModule),
+      },
       { path: '', redirectTo: 'home', pathMatch: 'full' },
     ],
+  },
+  {
+    path: 'equipe',
+    loadChildren: () => import('./pages/equipe/equipe.module').then((m) => m.EquipePageModule),
   },
   {
     path: 'eleitor',
