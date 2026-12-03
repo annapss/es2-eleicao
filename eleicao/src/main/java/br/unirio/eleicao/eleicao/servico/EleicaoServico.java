@@ -32,9 +32,29 @@ public class EleicaoServico {
         if (repositorio.contarPorDataETurno(dados.data(), dados.turno()) > 0) {
             throw new ConflitoException("Já existe eleição nessa data e turno");
         }
+        if (dados.turno() == 2 && repositorio.contarPrimeirosTurnosAntesDe(dados.data()) == 0) {
+            throw new RegraDeNegocioException("O 2º turno deve ter data posterior à de um 1º turno cadastrado");
+        }
         Eleicao eleicao = new Eleicao(dados.data(), dados.turno(), dados.horaAbertura(),
                 dados.horaEncerramento(), autenticacao.usuarioAtual().id());
         return paraDto(repositorio.save(eleicao));
+    }
+
+    /**
+     * Cadastra o 1º e o 2º turno juntos. Se qualquer um falhar, nenhum é salvo (mesma transação).
+     */
+    @Transactional
+    public List<EleicaoDto> criarDoisTurnos(NovaEleicaoDoisTurnos dados) {
+        DadosTurno primeiro = dados.primeiroTurno();
+        DadosTurno segundo = dados.segundoTurno();
+        if (!segundo.data().isAfter(primeiro.data())) {
+            throw new RegraDeNegocioException("A data do 2º turno deve ser posterior à do 1º turno");
+        }
+        EleicaoDto eleicaoPrimeiro = criar(new NovaEleicao(primeiro.data(), 1,
+                primeiro.horaAbertura(), primeiro.horaEncerramento()));
+        EleicaoDto eleicaoSegundo = criar(new NovaEleicao(segundo.data(), 2,
+                segundo.horaAbertura(), segundo.horaEncerramento()));
+        return List.of(eleicaoPrimeiro, eleicaoSegundo);
     }
 
     @Transactional
