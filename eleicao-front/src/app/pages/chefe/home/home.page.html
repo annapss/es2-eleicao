@@ -8,10 +8,15 @@
       <p class="texto-secundario">Gerencie a eleição, os eleitores e os candidatos da seção.</p>
     </section>
 
-    <app-lista-vazia
-      titulo="Em construção"
-      texto="Os atalhos do Chefe da Seção aparecem aqui."
-      icone="construct-outline"
-    />
+    <h2 class="titulo-secao">Atalhos</h2>
+
+    <!-- FE-18 (Integrante 3): acrescentar aqui os atalhos de eleitores, candidatos, acompanhamento e resultado. -->
+    <nav class="atalhos">
+      <a class="atalho" routerLink="/chefe/eleicoes/nova" routerDirection="forward">
+        <span class="icone"><ion-icon name="add-circle-outline" aria-hidden="true"></ion-icon></span>
+        <strong>Nova eleição</strong>
+        <span class="texto-secundario">Cadastrar data, turno e horários</span>
+      </a>
+    </nav>
   </div>
 </ion-content>
