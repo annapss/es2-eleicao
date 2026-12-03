@@ -6,7 +6,13 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { environment } from '../../../../environments/environment';
 import { DataBrPipe } from '../../../components/data-br.pipe';
 import { EleicaoService } from '../../../services/eleicao.service';
-import { encerramentoPosteriorValidator } from './validadores';
+import {
+  dataNaoPassadaValidator,
+  dataOcupadaValidator,
+  encerramentoPosteriorValidator,
+  hoje,
+  segundoTurnoPosteriorValidator,
+} from './validadores';
 
 describe('encerramentoPosteriorValidator', () => {
   function grupo(abertura: string, encerramento: string): FormGroup {
@@ -27,6 +33,51 @@ describe('encerramentoPosteriorValidator', () => {
 
   it('não acusa erro enquanto um horário está vazio (o required cuida disso)', () => {
     expect(grupo('', '08:00').hasError('encerramentoAntes')).toBe(false);
+  });
+});
+
+describe('segundoTurnoPosteriorValidator', () => {
+  /** Monta o formulário como na tela e devolve o campo de data do 2º turno. */
+  function dataSegundo(dataPrimeiro: string, data: string): FormControl {
+    const controle = new FormControl(data, segundoTurnoPosteriorValidator);
+    new FormGroup({
+      primeiroTurno: new FormGroup({ data: new FormControl(dataPrimeiro) }),
+      segundoTurno: new FormGroup({ data: controle }),
+    });
+    controle.updateValueAndValidity();
+    return controle;
+  }
+
+  it('aceita 2º turno com data posterior ao 1º', () => {
+    expect(dataSegundo('2099-10-04', '2099-10-25').hasError('segundoTurnoAntes')).toBe(false);
+  });
+
+  it('rejeita 2º turno na mesma data ou antes do 1º', () => {
+    expect(dataSegundo('2099-10-04', '2099-10-04').hasError('segundoTurnoAntes')).toBe(true);
+    expect(dataSegundo('2099-10-04', '2099-10-01').hasError('segundoTurnoAntes')).toBe(true);
+  });
+});
+
+describe('dataNaoPassadaValidator', () => {
+  it('aceita hoje e datas futuras', () => {
+    expect(new FormControl(hoje(), dataNaoPassadaValidator).valid).toBe(true);
+    expect(new FormControl('2099-01-01', dataNaoPassadaValidator).valid).toBe(true);
+  });
+
+  it('rejeita data no passado', () => {
+    expect(new FormControl('2000-01-01', dataNaoPassadaValidator).hasError('dataPassada')).toBe(true);
+  });
+});
+
+describe('dataOcupadaValidator', () => {
+  const ocupadas = new Set(['2099-10-04']);
+
+  it('rejeita data em que já existe eleição', () => {
+    expect(new FormControl('2099-10-04', dataOcupadaValidator(() => ocupadas)).hasError('dataOcupada')).toBe(true);
+  });
+
+  it('aceita data livre', () => {
+    expect(new FormControl('2099-10-05', dataOcupadaValidator(() => ocupadas)).valid).toBe(true);
   });
 });
 
@@ -66,9 +117,35 @@ describe('EleicaoService', () => {
     req.flush({ id: 1, ...dados, status: 'AGENDADA' });
   });
 
+  it('criarDoisTurnos faz POST em /eleicoes/dois-turnos com os dois turnos', () => {
+    const dados = {
+      primeiroTurno: { data: '2026-10-04', horaAbertura: '08:00', horaEncerramento: '17:00' },
+      segundoTurno: { data: '2026-10-25', horaAbertura: '08:00', horaEncerramento: '17:00' },
+    };
+    service.criarDoisTurnos(dados).subscribe();
+    const req = http.expectOne(`${environment.apiUrl}/eleicoes/dois-turnos`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(dados);
+    req.flush([]);
+  });
+
   it('abrir faz POST em /eleicoes/{id}/abertura', () => {
     service.abrir(7).subscribe();
     const req = http.expectOne(`${environment.apiUrl}/eleicoes/7/abertura`);
+    expect(req.request.method).toBe('POST');
+    req.flush({});
+  });
+
+  it('buscar faz GET em /eleicoes/{id}', () => {
+    service.buscar(5).subscribe();
+    const req = http.expectOne(`${environment.apiUrl}/eleicoes/5`);
+    expect(req.request.method).toBe('GET');
+    req.flush({});
+  });
+
+  it('encerrar faz POST em /eleicoes/{id}/encerramento', () => {
+    service.encerrar(5).subscribe();
+    const req = http.expectOne(`${environment.apiUrl}/eleicoes/5/encerramento`);
     expect(req.request.method).toBe('POST');
     req.flush({});
   });

@@ -37,6 +37,14 @@ const routes: Routes = [
           import('./pages/chefe/eleicoes/nova/nova-eleicao.module').then((m) => m.NovaEleicaoPageModule),
       },
       {
+        // FE-09: situação da eleição. Fica depois de 'eleicoes/nova', senão "nova" seria lido como id.
+        path: 'eleicoes/:id',
+        loadChildren: () =>
+          import('./pages/chefe/eleicoes/detalhe/eleicao-detalhe.module').then(
+            (m) => m.EleicaoDetalhePageModule,
+          ),
+      },
+      {
         // FE-07: lista de eleições, com o botão de abrir a votação
         path: 'eleicoes',
         loadChildren: () =>

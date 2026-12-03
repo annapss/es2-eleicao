@@ -7,6 +7,10 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDate;
 
 public interface EleicaoRepository extends JpaRepository<Eleicao, Long> {
-    @Query("select count(e) from Eleicao e where e.dataEleicao = :data and e.turno = :turno")
-    long contarPorDataETurno(@Param("data") LocalDate data, @Param("turno") int turno);
+    /** Eleições de qualquer turno marcadas na data: uma data só comporta uma eleição. */
+    @Query("select count(e) from Eleicao e where e.dataEleicao = :data")
+    long contarPorData(@Param("data") LocalDate data);
+
+    @Query("select count(e) from Eleicao e where e.turno = 1 and e.dataEleicao < :data")
+    long contarPrimeirosTurnosAntesDe(@Param("data") LocalDate data);
 }

@@ -13,27 +13,26 @@
     } @else {
       @for (eleicao of eleicoes(); track eleicao.id) {
         <article class="cartao eleicao">
-          <header>
-            <app-status-eleicao [status]="eleicao.status" />
-            <span class="turno">{{ eleicao.turno }}º turno</span>
-          </header>
+          <!-- Toque nesta parte abre a situação da eleição (FE-09). -->
+          <a class="resumo" [routerLink]="['/chefe/eleicoes', eleicao.id]" routerDirection="forward">
+            <header>
+              <app-status-eleicao [status]="eleicao.status" />
+              <span class="turno">{{ eleicao.turno }}º turno</span>
+            </header>
 
-          <h2>{{ eleicao.data | dataBr }}</h2>
-          <p class="texto-secundario horario">
-            <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
-            {{ eleicao.horaAbertura }} às {{ eleicao.horaEncerramento }}
-          </p>
+            <div class="linha">
+              <div>
+                <h2>{{ eleicao.data | dataBr }}</h2>
+                <p class="texto-secundario horario">
+                  <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                  {{ eleicao.horaAbertura }} às {{ eleicao.horaEncerramento }}
+                </p>
+              </div>
+              <ion-icon class="seta" name="chevron-forward" aria-hidden="true"></ion-icon>
+            </div>
+          </a>
 
-          @if (eleicao.status === 'AGENDADA') {
-            <ion-button expand="block" [disabled]="abrindoId() === eleicao.id" (click)="abrir(eleicao)">
-              @if (abrindoId() === eleicao.id) {
-                <app-carregando [compacto]="true" />
-              } @else {
-                <ion-icon slot="start" name="lock-open-outline"></ion-icon>
-                Abrir votação
-              }
-            </ion-button>
-          }
+          <app-acoes-eleicao [eleicao]="eleicao" (alterada)="substituir($event)" (desatualizada)="carregar()" />
         </article>
       } @empty {
         <app-lista-vazia

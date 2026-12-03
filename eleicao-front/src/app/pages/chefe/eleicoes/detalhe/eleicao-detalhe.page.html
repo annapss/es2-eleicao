@@ -1,0 +1,57 @@
+<app-cabecalho titulo="Situação da eleição" voltarPara="/chefe/eleicoes" />
+
+<ion-content class="ion-padding">
+  <ion-refresher slot="fixed" (ionRefresh)="recarregar($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="conteudo-estreito">
+    @if (carregando()) {
+      <app-carregando texto="Consultando a eleição..." />
+    } @else if (naoEncontrada()) {
+      <app-lista-vazia
+        titulo="Eleição não encontrada"
+        texto="Ela pode ter sido removida ou o endereço está incorreto."
+        icone="search-outline"
+      >
+        <ion-button routerLink="/chefe/eleicoes" routerDirection="back">Ver eleições</ion-button>
+      </app-lista-vazia>
+    } @else if (erro(); as e) {
+      <app-mensagem-erro [mensagem]="e.mensagem" (tentarNovamente)="carregar()" />
+    } @else if (eleicao(); as e) {
+      <!-- Faixa com a cor do status: amarelo (agendada), verde (aberta), cinza (encerrada). -->
+      <section
+        class="situacao"
+        [class.agendada]="e.status === 'AGENDADA'"
+        [class.aberta]="e.status === 'ABERTA'"
+        [class.encerrada]="e.status === 'ENCERRADA'"
+      >
+        <app-status-eleicao [status]="e.status" />
+        <p>{{ descricao() }}</p>
+      </section>
+
+      <section class="cartao">
+        <dl class="dados">
+          <div>
+            <dt>Data</dt>
+            <dd>{{ e.data | dataBr }}</dd>
+          </div>
+          <div>
+            <dt>Turno</dt>
+            <dd>{{ e.turno }}º turno</dd>
+          </div>
+          <div>
+            <dt>Abertura</dt>
+            <dd>{{ e.horaAbertura }}</dd>
+          </div>
+          <div>
+            <dt>Encerramento</dt>
+            <dd>{{ e.horaEncerramento }}</dd>
+          </div>
+        </dl>
+
+        <app-acoes-eleicao [eleicao]="e" (alterada)="eleicao.set($event)" (desatualizada)="carregar()" />
+      </section>
+    }
+  </div>
+</ion-content>

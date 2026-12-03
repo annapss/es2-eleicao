@@ -2,10 +2,8 @@ import { Component, inject, signal } from '@angular/core';
 import { finalize } from 'rxjs';
 
 import { Eleicao } from '../../../models/eleicao';
-import { ErroApi, ehErroGlobal } from '../../../models/erro-api';
+import { ErroApi } from '../../../models/erro-api';
 import { EleicaoService } from '../../../services/eleicao.service';
-import { MensagemService } from '../../../services/mensagem.service';
-import { DataBrPipe } from '../../../components/data-br.pipe';
 
 /** Mais recente primeiro: data decrescente e, na mesma data, 2º turno antes do 1º. */
 function ordenar(eleicoes: Eleicao[]): Eleicao[] {
@@ -14,7 +12,8 @@ function ordenar(eleicoes: Eleicao[]): Eleicao[] {
 
 /**
  * Lista de eleições do Chefe da Seção.
- * FE-07: o botão "Abrir votação" aparece só para eleição AGENDADA.
+ * Cada card abre a situação da eleição (FE-09) e traz os botões de
+ * abrir (FE-07) e encerrar (FE-08), do componente app-acoes-eleicao.
  * O cadastro (FE-06) fica em /chefe/eleicoes/nova.
  */
 @Component({
@@ -25,16 +24,12 @@ function ordenar(eleicoes: Eleicao[]): Eleicao[] {
 })
 export class EleicoesPage {
   private readonly eleicaoService = inject(EleicaoService);
-  private readonly mensagem = inject(MensagemService);
-  private readonly dataBr = new DataBrPipe();
 
   readonly eleicoes = signal<Eleicao[]>([]);
   readonly carregando = signal(true);
   readonly erro = signal<ErroApi | null>(null);
-  /** Id da eleição que está sendo aberta (desabilita o botão daquele card). */
-  readonly abrindoId = signal<number | null>(null);
 
-  /** Recarrega sempre que a tela aparece, inclusive ao voltar do cadastro. */
+  /** Recarrega sempre que a tela aparece, inclusive ao voltar do cadastro ou da situação. */
   ionViewWillEnter(): void {
     this.carregar();
   }
@@ -66,34 +61,8 @@ export class EleicoesPage {
       });
   }
 
-  async abrir(eleicao: Eleicao): Promise<void> {
-    const confirmado = await this.mensagem.confirmar(
-      'Abrir votação',
-      `A eleição de ${this.dataBr.transform(eleicao.data)} (${eleicao.turno}º turno) será aberta ` +
-        'e os eleitores poderão votar. Esta ação não pode ser desfeita.',
-      'Abrir',
-    );
-    if (!confirmado) return;
-
-    this.abrindoId.set(eleicao.id);
-    this.eleicaoService
-      .abrir(eleicao.id)
-      .pipe(finalize(() => this.abrindoId.set(null)))
-      .subscribe({
-        next: (atualizada) => {
-          // O status exibido é o que a API devolveu (ABERTA), não um valor suposto pelo app.
-          this.eleicoes.update((lista) => lista.map((e) => (e.id === atualizada.id ? atualizada : e)));
-          void this.mensagem.sucesso('Votação aberta.');
-        },
-        error: (erro: ErroApi) => {
-          if (!ehErroGlobal(erro)) {
-            void this.mensagem.erro(erro.mensagem);
-          }
-          // Ex.: 422 porque a eleição já não estava AGENDADA: atualiza a lista com a situação real.
-          if (erro.status === 404 || erro.status === 422) {
-            this.carregar();
-          }
-        },
-      });
+  /** Troca o card pela eleição devolvida pela API após abrir ou encerrar. */
+  substituir(atualizada: Eleicao): void {
+    this.eleicoes.update((lista) => lista.map((e) => (e.id === atualizada.id ? atualizada : e)));
   }
 }

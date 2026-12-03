@@ -1,0 +1,22 @@
+@switch (eleicao().status) {
+  @case ('AGENDADA') {
+    <ion-button expand="block" [disabled]="executando()" (click)="abrir()">
+      @if (executando()) {
+        <app-carregando [compacto]="true" />
+      } @else {
+        <ion-icon slot="start" name="lock-open-outline"></ion-icon>
+        Abrir votação
+      }
+    </ion-button>
+  }
+  @case ('ABERTA') {
+    <ion-button expand="block" color="danger" [disabled]="executando()" (click)="encerrar()">
+      @if (executando()) {
+        <app-carregando [compacto]="true" />
+      } @else {
+        <ion-icon slot="start" name="lock-closed-outline"></ion-icon>
+        Encerrar votação
+      }
+    </ion-button>
+  }
+}
