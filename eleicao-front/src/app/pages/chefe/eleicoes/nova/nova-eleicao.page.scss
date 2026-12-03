@@ -27,13 +27,9 @@ legend {
   color: var(--vermelho);
 }
 
-.opcao-segundo-turno {
-  display: flex;
-  margin: 4px 0 18px;
-  padding: 12px 0;
+fieldset + fieldset {
+  padding-top: 14px;
   border-top: 1px solid var(--linha);
-  border-bottom: 1px solid var(--linha);
-  font-weight: 600;
 }
 
 ion-button[type="submit"] {

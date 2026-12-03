@@ -6,7 +6,13 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { environment } from '../../../../environments/environment';
 import { DataBrPipe } from '../../../components/data-br.pipe';
 import { EleicaoService } from '../../../services/eleicao.service';
-import { encerramentoPosteriorValidator, segundoTurnoPosteriorValidator } from './validadores';
+import {
+  dataNaoPassadaValidator,
+  dataOcupadaValidator,
+  encerramentoPosteriorValidator,
+  hoje,
+  segundoTurnoPosteriorValidator,
+} from './validadores';
 
 describe('encerramentoPosteriorValidator', () => {
   function grupo(abertura: string, encerramento: string): FormGroup {
@@ -31,29 +37,47 @@ describe('encerramentoPosteriorValidator', () => {
 });
 
 describe('segundoTurnoPosteriorValidator', () => {
-  function form(dataPrimeiro: string, dataSegundo: string, incluirSegundo = true): FormGroup {
-    const f = new FormGroup(
-      {
-        primeiroTurno: new FormGroup({ data: new FormControl(dataPrimeiro) }),
-        segundoTurno: new FormGroup({ data: new FormControl(dataSegundo) }),
-      },
-      { validators: segundoTurnoPosteriorValidator },
-    );
-    if (!incluirSegundo) f.controls.segundoTurno.disable();
-    return f;
+  /** Monta o formulário como na tela e devolve o campo de data do 2º turno. */
+  function dataSegundo(dataPrimeiro: string, data: string): FormControl {
+    const controle = new FormControl(data, segundoTurnoPosteriorValidator);
+    new FormGroup({
+      primeiroTurno: new FormGroup({ data: new FormControl(dataPrimeiro) }),
+      segundoTurno: new FormGroup({ data: controle }),
+    });
+    controle.updateValueAndValidity();
+    return controle;
   }
 
   it('aceita 2º turno com data posterior ao 1º', () => {
-    expect(form('2026-10-04', '2026-10-25').hasError('segundoTurnoAntes')).toBe(false);
+    expect(dataSegundo('2099-10-04', '2099-10-25').hasError('segundoTurnoAntes')).toBe(false);
   });
 
   it('rejeita 2º turno na mesma data ou antes do 1º', () => {
-    expect(form('2026-10-04', '2026-10-04').hasError('segundoTurnoAntes')).toBe(true);
-    expect(form('2026-10-04', '2026-10-01').hasError('segundoTurnoAntes')).toBe(true);
+    expect(dataSegundo('2099-10-04', '2099-10-04').hasError('segundoTurnoAntes')).toBe(true);
+    expect(dataSegundo('2099-10-04', '2099-10-01').hasError('segundoTurnoAntes')).toBe(true);
+  });
+});
+
+describe('dataNaoPassadaValidator', () => {
+  it('aceita hoje e datas futuras', () => {
+    expect(new FormControl(hoje(), dataNaoPassadaValidator).valid).toBe(true);
+    expect(new FormControl('2099-01-01', dataNaoPassadaValidator).valid).toBe(true);
   });
 
-  it('ignora o 2º turno quando ele não vai ser cadastrado', () => {
-    expect(form('2026-10-04', '2026-10-04', false).hasError('segundoTurnoAntes')).toBe(false);
+  it('rejeita data no passado', () => {
+    expect(new FormControl('2000-01-01', dataNaoPassadaValidator).hasError('dataPassada')).toBe(true);
+  });
+});
+
+describe('dataOcupadaValidator', () => {
+  const ocupadas = new Set(['2099-10-04']);
+
+  it('rejeita data em que já existe eleição', () => {
+    expect(new FormControl('2099-10-04', dataOcupadaValidator(() => ocupadas)).hasError('dataOcupada')).toBe(true);
+  });
+
+  it('aceita data livre', () => {
+    expect(new FormControl('2099-10-05', dataOcupadaValidator(() => ocupadas)).valid).toBe(true);
   });
 });
 
