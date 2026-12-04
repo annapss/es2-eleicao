@@ -1,8 +1,10 @@
 package br.unirio.eleicao.votacao.web;
 
 import br.unirio.eleicao.candidato.servico.CandidatoDto;
+import br.unirio.eleicao.eleicao.servico.EleicaoDto;
 import br.unirio.eleicao.shared.Cargo;
 import br.unirio.eleicao.votacao.servico.NovoVoto;
+import br.unirio.eleicao.votacao.servico.SituacaoVoto;
 import br.unirio.eleicao.votacao.servico.VotacaoServico;
 import br.unirio.eleicao.votacao.servico.VotoServico;
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,6 +34,12 @@ public class VotacaoController {
         this.votos = votos;
     }
 
+    @Operation(summary = "Listar situação das eleições para o eleitor")
+    @GetMapping("/eleicoes")
+    public List<EleicaoDto> listarEleicoes() {
+        return servico.listarEleicoes();
+    }
+
     @Operation(summary = "Consultar candidatos disponíveis para votação",
             description = "Acesso exclusivo de eleitores. Retorna candidatos da eleição ABERTA, agrupados "
                     + "por cargo e ordenados por número. Cargos sem candidatos retornam listas vazias. "
@@ -39,6 +47,14 @@ public class VotacaoController {
     @GetMapping("/{eleicaoId}/candidatos")
     public Map<Cargo, List<CandidatoDto>> listarCandidatos(@PathVariable Long eleicaoId) {
         return servico.listarCandidatos(eleicaoId);
+    }
+
+    @Operation(summary = "Consultar situação dos votos do eleitor por cargo",
+            description = "Em eleição ABERTA, indica apenas os cargos com escolha PENDENTE ou CONFIRMADO "
+                    + "para o eleitor autenticado. A escolha do candidato fica em sigilo.")
+    @GetMapping("/{eleicaoId}/situacao")
+    public Map<Cargo, SituacaoVoto> consultarSituacao(@PathVariable Long eleicaoId) {
+        return votos.consultarSituacao(eleicaoId);
     }
 
     @Operation(summary = "Registrar voto pendente",

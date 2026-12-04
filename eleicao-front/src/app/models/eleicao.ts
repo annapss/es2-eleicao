@@ -47,3 +47,22 @@ export interface NovaEleicao {
   horaAbertura: string;
   horaEncerramento: string;
 }
+
+function porDataETurno(a: Eleicao, b: Eleicao): number {
+  return a.data.localeCompare(b.data) || a.turno - b.turno;
+}
+
+export function selecionarEleicaoAtual(eleicoes: readonly Eleicao[]): Eleicao | null {
+  const abertas = eleicoes.filter((eleicao) => eleicao.status === 'ABERTA').sort(porDataETurno);
+  if (abertas.length > 0) return abertas[0];
+
+  const agendadas = eleicoes.filter((eleicao) => eleicao.status === 'AGENDADA').sort(porDataETurno);
+  if (agendadas.length > 0) return agendadas[0];
+
+  return [...eleicoes].sort((a, b) => porDataETurno(b, a))[0] ?? null;
+}
+
+export function ultimaEleicaoEncerrada(eleicoes: readonly Eleicao[]): Eleicao | undefined {
+  return eleicoes.filter((eleicao) => eleicao.status === 'ENCERRADA')
+    .sort((a, b) => porDataETurno(b, a))[0];
+}

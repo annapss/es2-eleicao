@@ -2,16 +2,54 @@
 
 <ion-content class="ion-padding">
   <div class="conteudo-estreito">
-    <section class="cartao">
-      <span class="etiqueta verde">Eleitor</span>
-      <h1>Bem-vindo</h1>
-      <p class="texto-secundario">Vote, acompanhe a apuração e veja o resultado da eleição.</p>
-    </section>
+    <h1>Situação da eleição</h1>
+    @if (carregando()) {
+      <app-carregando texto="Consultando a eleição..." />
+    } @else if (erro(); as mensagem) {
+      <app-mensagem-erro [mensagem]="mensagem" (tentarNovamente)="carregar()" />
+    } @else if (eleicaoAtual(); as atual) {
+      <section class="cartao">
+        <app-status-eleicao [status]="atual.status" />
+        <h2>{{ atual.data | dataBr }} · {{ atual.turno }}º turno</h2>
+        <p class="texto-secundario">{{ descricaoStatus[atual.status] }}</p>
+      </section>
+    } @else {
+      <app-lista-vazia titulo="Nenhuma eleição cadastrada"
+        texto="A votação fica disponível quando uma eleição for aberta." icone="calendar-outline" />
+    }
 
-    <app-lista-vazia
-      titulo="Em construção"
-      texto="Os atalhos do Eleitor aparecem aqui."
-      icone="construct-outline"
-    />
+    <h2 id="atalhos-eleitor" class="titulo-secao">Atalhos</h2>
+    <nav aria-labelledby="atalhos-eleitor" class="atalhos cartao">
+      <ion-list lines="inset">
+        @if (aberta(); as eleicao) {
+          <ion-item routerLink="/eleitor/votacao" [queryParams]="{ eleicaoId: eleicao.id }" detail>
+            <ion-icon slot="start" name="list-outline" aria-hidden="true"></ion-icon>
+            <ion-label>Votação</ion-label>
+          </ion-item>
+          <ion-item routerLink="/eleitor/acompanhamento" [queryParams]="{ eleicaoId: eleicao.id }" detail>
+            <ion-icon slot="start" name="stats-chart-outline" aria-hidden="true"></ion-icon>
+            <ion-label>Acompanhamento</ion-label>
+          </ion-item>
+        } @else {
+          <ion-item [disabled]="true">
+            <ion-label><h3>Votação</h3><p>Disponível com uma eleição aberta.</p></ion-label>
+          </ion-item>
+          <ion-item [disabled]="true">
+            <ion-label><h3>Acompanhamento</h3><p>Disponível durante a votação.</p></ion-label>
+          </ion-item>
+        }
+        @if (encerrada(); as eleicao) {
+          <ion-item routerLink="/eleitor/resultado" [queryParams]="{ eleicaoId: eleicao.id }" detail>
+            <ion-icon slot="start" name="trophy-outline" aria-hidden="true"></ion-icon>
+            <ion-label><h3>Resultado</h3><p>{{ eleicao.data | dataBr }} · {{ eleicao.turno }}º turno</p></ion-label>
+          </ion-item>
+        } @else {
+          <ion-item [disabled]="true">
+            <ion-label><h3>Resultado</h3><p>Disponível após o encerramento.</p></ion-label>
+          </ion-item>
+        }
+      </ion-list>
+    </nav>
+    <ion-button fill="outline" [disabled]="carregando()" (click)="carregar()">Atualizar situação</ion-button>
   </div>
 </ion-content>

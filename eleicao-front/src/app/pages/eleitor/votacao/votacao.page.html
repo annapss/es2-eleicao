@@ -1,0 +1,104 @@
+<app-cabecalho titulo="Votação" />
+
+<ion-content class="ion-padding">
+  <div class="conteudo-estreito">
+    <section class="cartao">
+      <h1>Candidatos por cargo</h1>
+      @if (eleicao(); as atual) {
+        @if (eleicoes().length > 1) {
+          <ion-select label="Eleição" label-placement="stacked" [value]="atual.id" [disabled]="enviando()"
+            (ionChange)="selecionar($event)">
+            @for (opcao of eleicoes(); track opcao.id) {
+              <ion-select-option [value]="opcao.id">
+                {{ opcao.data | dataBr }} · {{ opcao.turno }}º turno · {{ rotulos[opcao.status] }}
+              </ion-select-option>
+            }
+          </ion-select>
+        } @else {
+          <p class="texto-secundario">{{ atual.data | dataBr }} · {{ atual.turno }}º turno</p>
+        }
+      }
+      <ion-button fill="outline" [disabled]="carregando() || enviando()" (click)="carregar()">Atualizar</ion-button>
+    </section>
+
+    @if (carregando()) {
+      <app-carregando texto="Consultando a votação..." />
+    } @else if (erro(); as mensagem) {
+      <app-mensagem-erro [mensagem]="mensagem" (tentarNovamente)="carregar()" />
+    } @else if (eleicaoFechada()) {
+      <app-lista-vazia titulo="Votação indisponível"
+        texto="A eleição não está mais aberta para votar." icone="calendar-outline" />
+    } @else if (eleicao(); as atual) {
+      @if (atual.status !== 'ABERTA') {
+        <app-lista-vazia titulo="Votação indisponível"
+          [texto]="descricaoStatus[atual.status]" icone="calendar-outline" />
+      } @else {
+        @for (grupo of grupos(); track grupo.cargo) {
+          <section class="cartao" [attr.aria-labelledby]="'cargo-' + grupo.cargo">
+            <h2 [id]="'cargo-' + grupo.cargo">{{ grupo.titulo }}</h2>
+            @if (bloqueiosRegistro()[grupo.cargo]; as mensagemBloqueio) {
+              <p class="erro-registro" role="alert">{{ mensagemBloqueio }}</p>
+              <ion-button fill="outline" [disabled]="enviando()" (click)="carregar()">
+                Atualizar situação
+              </ion-button>
+            } @else if (situacoes()[grupo.cargo] === 'CONFIRMADO') {
+              <p role="status">Voto confirmado. Seu voto foi contabilizado.</p>
+            } @else if (situacoes()[grupo.cargo] === 'PENDENTE') {
+              @if (emRevisao() === grupo.cargo) {
+                <h3>Confirmar voto para {{ grupo.titulo }}</h3>
+                <p>Ao confirmar, seu voto será contabilizado e não poderá ser alterado.</p>
+                @if (erroEnvio(); as mensagem) {
+                  <p class="erro-registro" role="alert">{{ mensagem }}</p>
+                }
+                <ion-button fill="outline" [disabled]="enviando()" (click)="voltarDaRevisao()">
+                  Voltar
+                </ion-button>
+                <ion-button [disabled]="enviando()" (click)="confirmar(grupo.cargo)">
+                  {{ enviando() ? 'Confirmando...' : 'Confirmar definitivamente' }}
+                </ion-button>
+              } @else {
+                <p role="status">Escolha registrada. O voto está pendente de confirmação.</p>
+                <ion-button fill="outline" [disabled]="emRevisao() !== null" (click)="revisar(grupo.cargo)">
+                  Revisar confirmação
+                </ion-button>
+              }
+            } @else if (emRevisao() === grupo.cargo && escolhas()[grupo.cargo]; as escolha) {
+              <h3>Revise sua escolha</h3>
+              <p><strong>{{ escolha.nome }}</strong></p>
+              <p>Número {{ escolha.numero }} · {{ escolha.partido }}</p>
+              <p>Após o registro, o voto fica pendente de confirmação.</p>
+              @if (erroEnvio(); as mensagem) {
+                <p class="erro-registro" role="alert">{{ mensagem }}</p>
+              }
+              <ion-button fill="outline" [disabled]="enviando()" (click)="voltarDaRevisao()">
+                Alterar escolha
+              </ion-button>
+              <ion-button [disabled]="enviando()" (click)="registrar(grupo.cargo)">
+                {{ enviando() ? 'Registrando...' : 'Registrar voto' }}
+              </ion-button>
+            } @else {
+              <div class="opcoes">
+                @for (candidato of grupo.candidatos; track candidato.id) {
+                  <app-card-candidato [candidato]="candidato" [mostrarCargo]="false"
+                    [selecionado]="escolhas()[grupo.cargo]?.id === candidato.id"
+                    [desabilitado]="emRevisao() !== null"
+                    (selecionar)="escolher($event)" />
+                }
+              </div>
+              <ion-button fill="outline" [disabled]="!escolhas()[grupo.cargo] || emRevisao() !== null"
+                (click)="revisar(grupo.cargo)">
+                Revisar escolha
+              </ion-button>
+            }
+          </section>
+        } @empty {
+          <app-lista-vazia titulo="Nenhum candidato disponível"
+            texto="Esta eleição está aberta, mas ainda não tem candidatos cadastrados." />
+        }
+      }
+    } @else {
+      <app-lista-vazia titulo="Nenhuma eleição cadastrada"
+        texto="A votação fica disponível quando uma eleição for aberta." icone="calendar-outline" />
+    }
+  </div>
+</ion-content>

@@ -13,6 +13,7 @@
     <button
       type="button"
       class="card-candidato"
+      [disabled]="desabilitado()"
       [class.selecionado]="selecionado()"
       [attr.aria-pressed]="selecionado()"
       (click)="selecionar.emit(candidato())"

@@ -1,5 +1,4 @@
-import { Eleicao } from '../../../models/eleicao';
-import { selecionarEleicaoAtual } from './home.page';
+import { Eleicao, selecionarEleicaoAtual } from '../../../models/eleicao';
 
 describe('selecionarEleicaoAtual', () => {
   const eleicoes: Eleicao[] = [
