@@ -40,8 +40,10 @@ describe('interceptors', () => {
   afterEach(() => http.verify());
 
   /** Faz um GET que falha com o status dado e devolve o erro que chega na tela. */
-  async function erroDoGet(status: number, corpo: object | null = null, erroNaTela = false): Promise<ErroApi> {
-    const resposta = firstValueFrom(api.get('/eleicoes', undefined, { erroNaTela }));
+  async function erroDoGet(
+    status: number, corpo: object | null = null, erroNaTela = false, avisosNaTela = false,
+  ): Promise<ErroApi> {
+    const resposta = firstValueFrom(api.get('/eleicoes', undefined, { erroNaTela, avisosNaTela }));
     const req = http.expectOne(`${environment.apiUrl}/eleicoes`);
     if (status === 0) {
       req.error(new ProgressEvent('error'));
@@ -98,5 +100,13 @@ describe('interceptors', () => {
     await erroDoGet(0, null, true);
     expect(auth.encerrarSessao).not.toHaveBeenCalled();
     expect(mensagem.erro).not.toHaveBeenCalled();
+  });
+
+  it('permite avisos na tela e ainda encerra a sessão no 401', async () => {
+    await erroDoGet(0, null, false, true);
+    await erroDoGet(403, null, false, true);
+    expect(mensagem.erro).not.toHaveBeenCalled();
+    await erroDoGet(401, null, false, true);
+    expect(auth.encerrarSessao).toHaveBeenCalledWith(MENSAGEM_SESSAO_EXPIRADA);
   });
 });

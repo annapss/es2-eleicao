@@ -11,9 +11,13 @@ import { environment } from '../../environments/environment';
  */
 export const ERRO_TRATADO_NA_TELA = new HttpContextToken<boolean>(() => false);
 
+export const AVISOS_TRATADOS_NA_TELA = new HttpContextToken<boolean>(() => false);
+
 export interface OpcoesApi {
   /** A tela mostra o erro sozinha: desliga os avisos globais do erroInterceptor. */
   erroNaTela?: boolean;
+  /** A tela mostra os avisos, mas o interceptor continua tratando a sessão expirada. */
+  avisosNaTela?: boolean;
 }
 
 type Parametros = Record<string, string | number | boolean | null | undefined>;
@@ -67,6 +71,8 @@ export class ApiService {
   }
 
   private contexto(opcoes?: OpcoesApi): HttpContext {
-    return new HttpContext().set(ERRO_TRATADO_NA_TELA, opcoes?.erroNaTela ?? false);
+    return new HttpContext()
+      .set(ERRO_TRATADO_NA_TELA, opcoes?.erroNaTela ?? false)
+      .set(AVISOS_TRATADOS_NA_TELA, opcoes?.avisosNaTela ?? false);
   }
 }

@@ -72,6 +72,21 @@ const routes: Routes = [
         loadChildren: () =>
           import('./pages/eleitor/home/home.module').then((m) => m.EleitorHomePageModule),
       },
+      {
+        path: 'votacao',
+        loadChildren: () => import('./pages/eleitor/votacao/votacao.module').then((m) => m.VotacaoPageModule),
+      },
+      {
+        path: 'acompanhamento',
+        loadComponent: () =>
+          import('./pages/eleitor/apuracao/apuracao.page').then((m) => m.EleitorApuracaoPage),
+      },
+      {
+        path: 'resultado',
+        data: { resultadoFinal: true },
+        loadComponent: () =>
+          import('./pages/eleitor/apuracao/apuracao.page').then((m) => m.EleitorApuracaoPage),
+      },
       { path: '', redirectTo: 'home', pathMatch: 'full' },
     ],
   },
