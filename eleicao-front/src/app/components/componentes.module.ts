@@ -9,6 +9,7 @@ import { ListaVaziaComponent } from './lista-vazia/lista-vazia.component';
 import { CardCandidatoComponent } from './card-candidato/card-candidato.component';
 import { StatusEleicaoComponent } from './status-eleicao/status-eleicao.component';
 import { DataBrPipe } from './data-br.pipe';
+import { CpfPipe } from './cpf.pipe';
 import { AcoesEleicaoComponent } from './acoes-eleicao/acoes-eleicao.component';
 
 const COMPONENTES = [
@@ -19,6 +20,7 @@ const COMPONENTES = [
   CardCandidatoComponent,
   StatusEleicaoComponent,
   DataBrPipe,
+  CpfPipe,
   AcoesEleicaoComponent,
 ];
 

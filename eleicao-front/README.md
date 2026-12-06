@@ -87,6 +87,7 @@ Importe `ComponentesModule` no módulo da sua página.
 | `app-status-eleicao` | Selo da situação da eleição: Agendada (amarelo), Aberta (verde), Encerrada (cinza) | `<app-status-eleicao [status]="eleicao.status" />` |
 | `app-acoes-eleicao` | Botões "Abrir votação" (eleição agendada) e "Encerrar votação" (aberta), com confirmação; emite a eleição atualizada pela API | `<app-acoes-eleicao [eleicao]="e" (alterada)="trocar($event)" (desatualizada)="carregar()" />` |
 | pipe `dataBr` | Data da API (`2026-12-03`) no formato brasileiro (`03/12/2026`), sem erro de fuso horário | `{{ eleicao.data \| dataBr }}` |
+| pipe `cpf` | CPF da API (`12345678901`) com máscara (`123.456.789-01`) | `{{ eleitor.cpf \| cpf }}` |
 
 ## Comunicação com a API
 
