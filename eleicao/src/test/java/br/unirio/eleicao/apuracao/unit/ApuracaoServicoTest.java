@@ -10,6 +10,7 @@ import br.unirio.eleicao.auth.service.AutenticacaoServico;
 import br.unirio.eleicao.auth.service.UsuarioAutenticado;
 import br.unirio.eleicao.candidato.servico.CandidatoDto;
 import br.unirio.eleicao.candidato.servico.CandidatoServico;
+import br.unirio.eleicao.eleicao.servico.EleicaoDto;
 import br.unirio.eleicao.eleicao.servico.EleicaoServico;
 import br.unirio.eleicao.shared.Cargo;
 import br.unirio.eleicao.shared.NaoEncontradoException;
@@ -24,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -250,6 +252,31 @@ class ApuracaoServicoTest {
     private ApuracaoCandidato nascido(ApuracaoCandidato linha, int ano) {
         when(linha.dataNascimento()).thenReturn(LocalDate.of(ano, 1, 1));
         return linha;
+    }
+
+    @Test
+    void eleitorListaTodasAsEleicoes() {
+        logado(Perfil.ELEITOR);
+        List<EleicaoDto> todas = List.of(eleicaoDto(7L), eleicaoDto(8L));
+        when(eleicao.listar()).thenReturn(todas);
+
+        assertEquals(todas, servico.eleicoes());
+        verifyNoInteractions(candidatos);
+    }
+
+    @Test
+    void candidatoListaSoAsEleicoesEmQueConcorre() {
+        logado(Perfil.CANDIDATO);
+        when(eleicao.listar()).thenReturn(List.of(eleicaoDto(7L), eleicaoDto(8L)));
+        concorre(Cargo.GOVERNADOR);
+        when(candidatos.buscarPorUsuario(1L, 8L)).thenReturn(Optional.empty());
+
+        assertEquals(List.of(eleicaoDto(7L)), servico.eleicoes());
+    }
+
+    private EleicaoDto eleicaoDto(Long id) {
+        return new EleicaoDto(id, LocalDate.of(2099, 10, 4), 1, LocalTime.of(8, 0), LocalTime.of(17, 0),
+                StatusEleicao.ABERTA);
     }
 
     private void concorre(Cargo cargo) {

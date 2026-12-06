@@ -3,6 +3,7 @@ package br.unirio.eleicao.apuracao.web;
 import br.unirio.eleicao.apuracao.servico.ApuracaoServico;
 import br.unirio.eleicao.apuracao.servico.LinhaApuracao;
 import br.unirio.eleicao.apuracao.servico.ResultadoFinal;
+import br.unirio.eleicao.eleicao.servico.EleicaoDto;
 import br.unirio.eleicao.shared.Cargo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,6 +23,15 @@ public class ApuracaoController {
 
     public ApuracaoController(ApuracaoServico servico) {
         this.servico = servico;
+    }
+
+    @Operation(summary = "Listar as eleições da apuração",
+            description = "Eleições que o usuário pode acompanhar ou cujo resultado pode consultar, com status, "
+                    + "data, turno e horários. Eleitor e Chefe da Seção recebem todas; o candidato recebe só as "
+                    + "eleições em que concorre.")
+    @GetMapping("/eleicoes")
+    public List<EleicaoDto> eleicoes() {
+        return servico.eleicoes();
     }
 
     @Operation(summary = "Acompanhar a votação",

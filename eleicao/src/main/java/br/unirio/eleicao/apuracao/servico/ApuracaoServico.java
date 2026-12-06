@@ -6,6 +6,7 @@ import br.unirio.eleicao.auth.service.AutenticacaoServico;
 import br.unirio.eleicao.auth.service.UsuarioAutenticado;
 import br.unirio.eleicao.candidato.servico.CandidatoDto;
 import br.unirio.eleicao.candidato.servico.CandidatoServico;
+import br.unirio.eleicao.eleicao.servico.EleicaoDto;
 import br.unirio.eleicao.eleicao.servico.EleicaoServico;
 import br.unirio.eleicao.shared.Cargo;
 import br.unirio.eleicao.shared.Perfil;
@@ -33,6 +34,18 @@ public class ApuracaoServico {
         this.eleicao = eleicao;
         this.candidatos = candidatos;
         this.autenticacao = autenticacao;
+    }
+
+    @Transactional
+    public List<EleicaoDto> eleicoes() {
+        UsuarioAutenticado usuario = autenticacao.usuarioAtual();
+        List<EleicaoDto> todas = eleicao.listar();
+        if (usuario.perfil() != Perfil.CANDIDATO) {
+            return todas;
+        }
+        return todas.stream()
+                .filter(e -> candidatos.buscarPorUsuario(usuario.id(), e.id()).isPresent())
+                .toList();
     }
 
     @Transactional
