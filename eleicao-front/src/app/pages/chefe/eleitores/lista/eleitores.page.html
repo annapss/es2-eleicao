@@ -1,0 +1,77 @@
+<app-cabecalho titulo="Eleitores" />
+
+<ion-content class="ion-padding">
+  <ion-refresher slot="fixed" (ionRefresh)="recarregar($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="conteudo-estreito">
+    <ion-searchbar
+      class="busca"
+      placeholder="Buscar por nome, CPF ou título"
+      [value]="busca()"
+      [debounce]="200"
+      (ionInput)="buscar($event)"
+    ></ion-searchbar>
+
+    @if (carregando()) {
+      <app-carregando texto="Buscando eleitores..." />
+    } @else if (erro(); as e) {
+      <app-mensagem-erro [mensagem]="e.mensagem" (tentarNovamente)="carregar()" />
+    } @else if (eleitores().length === 0) {
+      <app-lista-vazia
+        titulo="Nenhum eleitor cadastrado"
+        texto="Cadastre os eleitores para que possam participar da eleição."
+        icone="people-outline"
+      >
+        <ion-button routerLink="/chefe/eleitores/novo">
+          <ion-icon slot="start" name="person-add-outline"></ion-icon>
+          Cadastrar eleitor
+        </ion-button>
+      </app-lista-vazia>
+    } @else {
+      <p class="texto-secundario contagem">
+        {{ filtrados().length }} de {{ eleitores().length }} eleitor(es)
+      </p>
+      @for (eleitor of filtrados(); track eleitor.id) {
+        <article class="cartao eleitor">
+          <a class="resumo" [routerLink]="['/chefe/eleitores', eleitor.id]" routerDirection="forward">
+            <div>
+              <h2>{{ eleitor.nome }}</h2>
+              <p class="texto-secundario">CPF {{ eleitor.cpf | cpf }}</p>
+              <p class="texto-secundario">Título {{ eleitor.tituloEleitor }}</p>
+            </div>
+            <ion-icon class="seta" name="chevron-forward" aria-hidden="true"></ion-icon>
+          </a>
+          <div class="acoes">
+            <ion-button fill="outline" [routerLink]="['/chefe/eleitores', eleitor.id, 'editar']">
+              <ion-icon slot="start" name="create-outline"></ion-icon>
+              Editar
+            </ion-button>
+            <ion-button
+              color="danger"
+              fill="clear"
+              [disabled]="excluindoId() === eleitor.id"
+              (click)="excluir(eleitor)"
+            >
+              <ion-icon slot="start" name="trash-outline"></ion-icon>
+              Excluir
+            </ion-button>
+          </div>
+        </article>
+      } @empty {
+        <app-lista-vazia
+          titulo="Nenhum eleitor encontrado"
+          texto="Nenhum eleitor corresponde à busca."
+          icone="search-outline"
+        />
+      }
+    }
+  </div>
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button routerLink="/chefe/eleitores/novo" aria-label="Cadastrar eleitor">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>

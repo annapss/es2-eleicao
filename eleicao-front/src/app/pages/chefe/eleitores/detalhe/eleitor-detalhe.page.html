@@ -1,0 +1,58 @@
+<app-cabecalho titulo="Eleitor" voltarPara="/chefe/eleitores" />
+
+<ion-content class="ion-padding">
+  <ion-refresher slot="fixed" (ionRefresh)="recarregar($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="conteudo-estreito">
+    @if (carregando()) {
+      <app-carregando texto="Consultando o eleitor..." />
+    } @else if (naoEncontrado()) {
+      <app-lista-vazia
+        titulo="Eleitor não encontrado"
+        texto="Ele pode ter sido excluído ou o endereço está incorreto."
+        icone="search-outline"
+      >
+        <ion-button routerLink="/chefe/eleitores" routerDirection="back">Ver eleitores</ion-button>
+      </app-lista-vazia>
+    } @else if (erro(); as e) {
+      <app-mensagem-erro [mensagem]="e.mensagem" (tentarNovamente)="carregar()" />
+    } @else if (eleitor(); as e) {
+      <section class="cartao">
+        <span class="etiqueta verde">Eleitor</span>
+        <h1>{{ e.nome }}</h1>
+
+        <dl class="dados">
+          <div>
+            <dt>CPF</dt>
+            <dd>{{ e.cpf | cpf }}</dd>
+          </div>
+          <div>
+            <dt>Título de eleitor</dt>
+            <dd>{{ e.tituloEleitor }}</dd>
+          </div>
+          <div>
+            <dt>Data de nascimento</dt>
+            <dd>{{ e.dataNascimento | dataBr }}</dd>
+          </div>
+        </dl>
+
+        <div class="acoes">
+          <ion-button expand="block" [routerLink]="['/chefe/eleitores', e.id, 'editar']">
+            <ion-icon slot="start" name="create-outline"></ion-icon>
+            Editar dados
+          </ion-button>
+          <ion-button expand="block" color="danger" fill="outline" [disabled]="excluindo()" (click)="excluir()">
+            @if (excluindo()) {
+              <app-carregando [compacto]="true" />
+            } @else {
+              <ion-icon slot="start" name="trash-outline"></ion-icon>
+              Excluir eleitor
+            }
+          </ion-button>
+        </div>
+      </section>
+    }
+  </div>
+</ion-content>

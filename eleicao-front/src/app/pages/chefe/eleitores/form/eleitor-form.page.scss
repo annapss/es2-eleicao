@@ -1,0 +1,13 @@
+.secao {
+  margin: 4px 0 12px;
+  font-size: 1rem;
+}
+
+.secao:not(:first-of-type) {
+  margin-top: 12px;
+}
+
+.aviso {
+  margin: 0 0 14px;
+  font-size: 0.85rem;
+}

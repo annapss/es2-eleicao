@@ -1,0 +1,126 @@
+<app-cabecalho
+  [titulo]="editando() ? 'Editar eleitor' : 'Cadastrar eleitor'"
+  [voltarPara]="editando() && eleitorId() ? '/chefe/eleitores/' + eleitorId() : '/chefe/eleitores'"
+/>
+
+<ion-content class="ion-padding">
+  <div class="conteudo-estreito">
+    @if (carregando()) {
+      <app-carregando texto="Carregando dados do eleitor..." />
+    } @else if (naoEncontrado()) {
+      <app-lista-vazia
+        titulo="Eleitor não encontrado"
+        texto="Ele pode ter sido excluído ou o endereço está incorreto."
+        icone="search-outline"
+      >
+        <ion-button routerLink="/chefe/eleitores" routerDirection="back">Ver eleitores</ion-button>
+      </app-lista-vazia>
+    } @else if (erroCarregamento(); as mensagemErro) {
+      <app-mensagem-erro [mensagem]="mensagemErro" (tentarNovamente)="carregarEleitor(eleitorId()!)" />
+    } @else {
+      <form class="cartao" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+        @if (erro()) {
+          <div class="aviso-erro" role="alert">
+            <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+            <span>{{ erro() }}</span>
+          </div>
+        }
+
+        <h2 class="secao">Dados pessoais</h2>
+
+        <ion-input
+          class="campo"
+          formControlName="nome"
+          label="Nome completo"
+          labelPlacement="stacked"
+          fill="outline"
+          autocomplete="name"
+          [class.ion-invalid]="campoInvalido('nome')"
+          [class.ion-touched]="campoInvalido('nome')"
+          errorText="Informe o nome completo."
+        ></ion-input>
+
+        <ion-input
+          class="campo"
+          formControlName="cpf"
+          label="CPF"
+          labelPlacement="stacked"
+          fill="outline"
+          inputmode="numeric"
+          placeholder="000.000.000-00"
+          maxlength="14"
+          [class.ion-invalid]="campoInvalido('cpf')"
+          [class.ion-touched]="campoInvalido('cpf')"
+          [errorText]="erroCpf()"
+        ></ion-input>
+
+        <ion-input
+          class="campo"
+          formControlName="tituloEleitor"
+          label="Título de eleitor"
+          labelPlacement="stacked"
+          fill="outline"
+          inputmode="numeric"
+          [class.ion-invalid]="campoInvalido('tituloEleitor')"
+          [class.ion-touched]="campoInvalido('tituloEleitor')"
+          [errorText]="erroTitulo()"
+        ></ion-input>
+
+        <ion-input
+          class="campo"
+          type="date"
+          formControlName="dataNascimento"
+          label="Data de nascimento"
+          labelPlacement="stacked"
+          fill="outline"
+          [max]="hoje"
+          [class.ion-invalid]="campoInvalido('dataNascimento')"
+          [class.ion-touched]="campoInvalido('dataNascimento')"
+          [errorText]="erroDataNascimento()"
+        ></ion-input>
+
+        @if (!editando()) {
+          <h2 class="secao">Credenciais de acesso</h2>
+
+          <ion-input
+            class="campo"
+            formControlName="login"
+            label="Login do eleitor"
+            labelPlacement="stacked"
+            fill="outline"
+            autocomplete="off"
+            autocapitalize="off"
+            [class.ion-invalid]="campoInvalido('login')"
+            [class.ion-touched]="campoInvalido('login')"
+            errorText="Informe o login."
+          ></ion-input>
+
+          <ion-input
+            class="campo"
+            type="password"
+            formControlName="senha"
+            label="Senha inicial"
+            labelPlacement="stacked"
+            fill="outline"
+            autocomplete="new-password"
+            [class.ion-invalid]="campoInvalido('senha')"
+            [class.ion-touched]="campoInvalido('senha')"
+            [errorText]="erroSenha()"
+          >
+            <ion-input-password-toggle slot="end"></ion-input-password-toggle>
+          </ion-input>
+        } @else {
+          <p class="texto-secundario aviso">O login e a senha do eleitor não podem ser alterados por aqui.</p>
+        }
+
+        <ion-button type="submit" expand="block" [disabled]="enviando()">
+          @if (enviando()) {
+            <app-carregando [compacto]="true" />
+          } @else {
+            {{ editando() ? 'Salvar alterações' : 'Cadastrar eleitor' }}
+          }
+        </ion-button>
+      </form>
+    }
+  </div>
+</ion-content>

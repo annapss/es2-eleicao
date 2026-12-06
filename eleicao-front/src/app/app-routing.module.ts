@@ -51,6 +51,12 @@ const routes: Routes = [
           import('./pages/chefe/eleicoes/eleicoes.module').then((m) => m.EleicoesPageModule),
       },
       {
+        // FE-10 a FE-13: cadastro e gerenciamento de eleitores.
+        path: 'eleitores',
+        loadChildren: () =>
+          import('./pages/chefe/eleitores/eleitores.module').then((m) => m.EleitoresPageModule),
+      },
+      {
         // FE-14 a FE-17: cadastro e gerenciamento de candidatos.
         path: 'candidatos',
         loadChildren: () =>

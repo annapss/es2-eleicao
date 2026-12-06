@@ -1,0 +1,24 @@
+.dados {
+  display: grid;
+  gap: 16px;
+  margin: 20px 0 0;
+
+  dt {
+    font-size: 0.8rem;
+    color: var(--tinta-2);
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-family: var(--fonte-negra);
+    font-size: 1.15rem;
+    word-break: break-word;
+  }
+}
+
+.acoes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 24px;
+}
