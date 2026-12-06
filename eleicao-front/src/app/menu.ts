@@ -39,4 +39,10 @@ export const ITENS_MENU: ItemMenu[] = [
   { titulo: 'Acompanhamento', rota: '/eleitor/acompanhamento', icone: 'stats-chart-outline', perfis: ['ELEITOR'] },
   { titulo: 'Resultado', rota: '/eleitor/resultado', icone: 'trophy-outline', perfis: ['ELEITOR'] },
   { titulo: 'Início', rota: '/candidato/home', icone: 'home-outline', perfis: ['CANDIDATO'] },
+  {
+    titulo: 'Acompanhamento',
+    rota: '/candidato/acompanhamento',
+    icone: 'stats-chart-outline',
+    perfis: ['CANDIDATO'],
+  },
 ];
