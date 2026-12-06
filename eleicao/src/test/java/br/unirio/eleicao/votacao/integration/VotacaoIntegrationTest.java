@@ -22,6 +22,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -47,6 +48,24 @@ class VotacaoIntegrationTest {
         eleitor = ApoioTeste.bearer(mockMvc, "el-us16", "senha-teste");
         eleicao = criarEleicao(1);
         partidoId = partidos.save(new Partido("US16", "Partido de teste")).id();
+    }
+
+    @Test
+    void eleitorPodeDescobrirEleicoesESeusStatusSemAcessoAdministrativo() throws Exception {
+        Eleicao aberta = criarEleicao(2);
+        aberta.registrarAbertura(LocalDateTime.now());
+        eleicoes.flush();
+
+        mockMvc.perform(get("/api/votacao/eleicoes").header("Authorization", eleitor))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == %d)].status".formatted(eleicao.id())).value(
+                        contains("AGENDADA")))
+                .andExpect(jsonPath("$[?(@.id == %d)].status".formatted(aberta.id())).value(
+                        contains("ABERTA")));
+        mockMvc.perform(get("/api/votacao/eleicoes")).andExpect(status().isUnauthorized());
+        String chefe = ApoioTeste.bearer(mockMvc, "cs-us16", "senha-teste");
+        mockMvc.perform(get("/api/votacao/eleicoes").header("Authorization", chefe))
+                .andExpect(status().isForbidden());
     }
 
     @Test

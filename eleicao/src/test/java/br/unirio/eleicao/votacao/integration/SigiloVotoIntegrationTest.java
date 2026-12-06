@@ -134,7 +134,8 @@ class SigiloVotoIntegrationTest {
                 }
             }
         });
-        assertEquals(Set.of("/api/votacao/{eleicaoId}/candidatos"), consultas);
+        assertEquals(Set.of("/api/votacao/eleicoes", "/api/votacao/{eleicaoId}/candidatos",
+                "/api/votacao/{eleicaoId}/situacao"), consultas);
     }
 
     @Test

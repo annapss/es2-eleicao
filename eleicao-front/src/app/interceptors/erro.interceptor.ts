@@ -3,7 +3,7 @@ import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 
 import { paraErroApi } from '../models/erro-api';
-import { ERRO_TRATADO_NA_TELA } from '../services/api.service';
+import { AVISOS_TRATADOS_NA_TELA, ERRO_TRATADO_NA_TELA } from '../services/api.service';
 import { AuthService } from '../services/auth.service';
 import { MensagemService } from '../services/mensagem.service';
 
@@ -30,15 +30,16 @@ export const erroInterceptor: HttpInterceptorFn = (req, next) => {
       const erroApi = paraErroApi(erro);
 
       if (erro instanceof HttpErrorResponse && !req.context.get(ERRO_TRATADO_NA_TELA)) {
+        const avisosNaTela = req.context.get(AVISOS_TRATADOS_NA_TELA);
         switch (erro.status) {
           case 0:
-            void mensagem.erro(erroApi.mensagem);
+            if (!avisosNaTela) void mensagem.erro(erroApi.mensagem);
             break;
           case 401:
             void auth.encerrarSessao(MENSAGEM_SESSAO_EXPIRADA);
             break;
           case 403:
-            void mensagem.erro(MENSAGEM_ACESSO_NEGADO);
+            if (!avisosNaTela) void mensagem.erro(MENSAGEM_ACESSO_NEGADO);
             break;
         }
       }

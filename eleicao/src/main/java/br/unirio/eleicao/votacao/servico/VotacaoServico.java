@@ -2,6 +2,7 @@ package br.unirio.eleicao.votacao.servico;
 
 import br.unirio.eleicao.candidato.servico.CandidatoDto;
 import br.unirio.eleicao.candidato.servico.CandidatoServico;
+import br.unirio.eleicao.eleicao.servico.EleicaoDto;
 import br.unirio.eleicao.eleicao.servico.EleicaoServico;
 import br.unirio.eleicao.shared.Cargo;
 import br.unirio.eleicao.shared.StatusEleicao;
@@ -21,6 +22,10 @@ public class VotacaoServico {
     public VotacaoServico(EleicaoServico eleicao, CandidatoServico candidatos) {
         this.eleicao = eleicao;
         this.candidatos = candidatos;
+    }
+
+    public List<EleicaoDto> listarEleicoes() {
+        return eleicao.listar();
     }
 
     @Transactional

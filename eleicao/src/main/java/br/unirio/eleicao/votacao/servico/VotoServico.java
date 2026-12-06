@@ -22,6 +22,9 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 @Service
 public class VotoServico {
     private final AutenticacaoServico autenticacao;
@@ -43,6 +46,18 @@ public class VotoServico {
         this.pendentes = pendentes;
         this.comparecimentos = comparecimentos;
         this.votos = votos;
+    }
+
+    @Transactional
+    public Map<Cargo, SituacaoVoto> consultarSituacao(Long eleicaoId) {
+        var usuario = exigirEleitor();
+        eleicoes.exigirStatus(eleicaoId, StatusEleicao.ABERTA);
+        Map<Cargo, SituacaoVoto> situacoes = new EnumMap<>(Cargo.class);
+        pendentes.listarCargos(usuario.id(), eleicaoId)
+                .forEach(id -> situacoes.put(Cargo.deId(id), SituacaoVoto.PENDENTE));
+        comparecimentos.listarCargos(usuario.id(), eleicaoId)
+                .forEach(id -> situacoes.put(Cargo.deId(id), SituacaoVoto.CONFIRMADO));
+        return situacoes;
     }
 
     @Transactional

@@ -30,6 +30,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -353,6 +354,34 @@ class VotoIntegrationTest {
         assertEquals(votouEm, comparecimentos.findAll().getFirst().votouEm());
         assertEquals(1, totalApurado(primeiro));
         assertEquals(0, totalApurado(segundo));
+    }
+
+    @Test
+    void situacaoMostraApenasOCargoESeuEstadoParaOProprioEleitor() throws Exception {
+        Long candidatoId = prepararPendente();
+        String rota = "/api/votacao/{id}/situacao";
+        mockMvc.perform(get(rota, eleicao.id()))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get(rota, eleicao.id()).header("Authorization", eleitor))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"GOVERNADOR\":\"PENDENTE\"}",
+                        JsonCompareMode.STRICT));
+
+        Long outroId = autenticacao.criarConta("outro-status", "senha-teste", Perfil.ELEITOR);
+        eleitores.save(new Eleitor(outroId, "Outro", "98765432100", "outro-status", LocalDate.of(2000, 1, 1)));
+        String outro = ApoioTeste.bearer(mockMvc, "outro-status", "senha-teste");
+        mockMvc.perform(get(rota, eleicao.id()).header("Authorization", outro))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{}",
+                        JsonCompareMode.STRICT));
+
+        confirmar(eleicao.id(), "GOVERNADOR").andExpect(status().isNoContent());
+        mockMvc.perform(get(rota, eleicao.id()).header("Authorization", eleitor))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"GOVERNADOR\":\"CONFIRMADO\"}",
+                        JsonCompareMode.STRICT));
+        assertEquals(1, totalApurado(candidatoId));
+        registrar(eleicao.id(), "GOVERNADOR", candidatoId).andExpect(status().isConflict());
     }
 
     private Long prepararPendente() throws Exception {

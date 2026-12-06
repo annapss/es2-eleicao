@@ -22,6 +22,7 @@ import { ROTULO_CARGO } from '../../models/cargo';
 export class CardCandidatoComponent {
   readonly candidato = input.required<Candidato>();
   readonly selecionado = input(false);
+  readonly desabilitado = input(false);
   readonly mostrarCargo = input(true);
   readonly modoAdministracao = input(false);
   readonly selecionar = output<Candidato>();
