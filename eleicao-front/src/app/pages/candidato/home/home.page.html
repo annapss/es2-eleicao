@@ -8,10 +8,47 @@
       <p class="texto-secundario">Acompanhe a votação do seu cargo e veja o resultado da eleição.</p>
     </section>
 
-    <app-lista-vazia
-      titulo="Em construção"
-      texto="Os atalhos do Candidato aparecem aqui."
-      icone="construct-outline"
-    />
+    <h2>Situação da eleição</h2>
+    @if (carregando()) {
+      <app-carregando texto="Consultando a eleição..." />
+    } @else if (erro(); as mensagem) {
+      <app-mensagem-erro [mensagem]="mensagem" (tentarNovamente)="carregar()" />
+    } @else if (eleicaoAtual(); as atual) {
+      <section class="cartao">
+        <app-status-eleicao [status]="atual.status" />
+        <h2>{{ atual.data | dataBr }} · {{ atual.turno }}º turno</h2>
+        <p class="texto-secundario">{{ descricaoStatus[atual.status] }}</p>
+      </section>
+    } @else {
+      <app-lista-vazia titulo="Nenhuma eleição"
+        texto="Você ainda não concorre em nenhuma eleição cadastrada." icone="calendar-outline" />
+    }
+
+    <h2 id="atalhos-candidato" class="titulo-secao">Atalhos</h2>
+    <nav aria-labelledby="atalhos-candidato" class="atalhos cartao">
+      <ion-list lines="inset">
+        @if (aberta(); as eleicao) {
+          <ion-item routerLink="/candidato/acompanhamento" [queryParams]="{ eleicaoId: eleicao.id }" detail>
+            <ion-icon slot="start" name="stats-chart-outline" aria-hidden="true"></ion-icon>
+            <ion-label><h3>Acompanhamento</h3><p>Votos do cargo que você disputa.</p></ion-label>
+          </ion-item>
+        } @else {
+          <ion-item [disabled]="true">
+            <ion-label><h3>Acompanhamento</h3><p>Disponível durante a votação.</p></ion-label>
+          </ion-item>
+        }
+        @if (encerrada(); as eleicao) {
+          <ion-item routerLink="/resultado" [queryParams]="{ eleicaoId: eleicao.id }" detail>
+            <ion-icon slot="start" name="trophy-outline" aria-hidden="true"></ion-icon>
+            <ion-label><h3>Resultado</h3><p>{{ eleicao.data | dataBr }} · {{ eleicao.turno }}º turno</p></ion-label>
+          </ion-item>
+        } @else {
+          <ion-item [disabled]="true">
+            <ion-label><h3>Resultado</h3><p>Disponível após o encerramento.</p></ion-label>
+          </ion-item>
+        }
+      </ion-list>
+    </nav>
+    <ion-button fill="outline" [disabled]="carregando()" (click)="carregar()">Atualizar situação</ion-button>
   </div>
 </ion-content>

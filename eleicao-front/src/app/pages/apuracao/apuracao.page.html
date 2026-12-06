@@ -1,0 +1,73 @@
+<app-cabecalho [titulo]="titulo" />
+
+<ion-content class="ion-padding">
+  <ion-refresher slot="fixed" (ionRefresh)="atualizar($event)">
+    <ion-refresher-content pullingText="Puxe para atualizar" refreshingText="Atualizando..." />
+  </ion-refresher>
+
+  <div class="conteudo-estreito">
+    @if (carregando()) {
+      <app-carregando texto="Consultando a apuração..." />
+    } @else if (erro(); as mensagem) {
+      <app-mensagem-erro [mensagem]="mensagem" (tentarNovamente)="carregar()" />
+    } @else if (eleicao(); as atual) {
+      <section class="cartao">
+        <h1>{{ titulo }}</h1>
+        <p class="texto-secundario">{{ atual.data | dataBr }} · {{ atual.turno }}º turno</p>
+        @if (cargoDoCandidato(); as cargo) {
+          <p class="texto-secundario">Você acompanha o cargo que disputa: <strong>{{ rotuloCargo[cargo] }}</strong>.</p>
+        }
+        @if (!final) {
+          <p class="texto-secundario">Puxe a tela para baixo para atualizar os votos.</p>
+        }
+      </section>
+      @for (grupo of grupos(); track grupo.cargo) {
+        <section class="cartao">
+          <h2>{{ rotuloCargo[grupo.cargo] }}</h2>
+          @if (final) {
+            @if (grupo.maisVotado; as vencedor) {
+              <div class="vencedor">
+                <ion-icon name="trophy" color="secondary" aria-hidden="true"></ion-icon>
+                <div>
+                  <span class="etiqueta">Mais votado</span>
+                  <p><strong>{{ vencedor.candidato }}</strong></p>
+                  <p class="texto-secundario">
+                    {{ vencedor.numero }} · {{ vencedor.partido }} ·
+                    {{ vencedor.totalVotos }} {{ vencedor.totalVotos === 1 ? 'voto' : 'votos' }}
+                  </p>
+                  @if (grupo.desempatePorIdade) {
+                    <p class="texto-secundario">Empate em votos: venceu o candidato mais velho.</p>
+                  }
+                </div>
+              </div>
+            } @else if (grupo.candidatos.length) {
+              <p class="texto-secundario">Nenhum voto neste cargo: sem mais votado.</p>
+            }
+          }
+          @if (grupo.candidatos.length) {
+            <ion-list>
+              @for (linha of grupo.candidatos; track linha.candidatoId) {
+                <ion-item [class.item-vencedor]="ehVencedor(grupo, linha)">
+                  <ion-label>
+                    <h3>{{ linha.candidato }}</h3>
+                    <p>{{ linha.numero }} · {{ linha.partido }}</p>
+                  </ion-label>
+                  @if (ehVencedor(grupo, linha)) {
+                    <ion-badge slot="end" color="secondary">Vencedor</ion-badge>
+                  }
+                  <ion-note slot="end">{{ linha.totalVotos }} {{ linha.totalVotos === 1 ? 'voto' : 'votos' }}</ion-note>
+                </ion-item>
+              }
+            </ion-list>
+          } @else {
+            <p class="texto-secundario">Nenhum candidato neste cargo.</p>
+          }
+        </section>
+      } @empty {
+        <app-lista-vazia titulo="Nenhum candidato na apuração" />
+      }
+    } @else {
+      <app-lista-vazia titulo="Consulta indisponível" [texto]="mensagemIndisponivel" />
+    }
+  </div>
+</ion-content>

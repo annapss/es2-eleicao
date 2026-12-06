@@ -1,0 +1,158 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { IonicModule, RefresherCustomEvent } from '@ionic/angular/lazy';
+
+import { environment } from '../../../environments/environment';
+import { Perfil } from '../../models/perfil';
+import { AuthService } from '../../services/auth.service';
+import { ApuracaoPage, MENSAGEM_CARGO_NEGADO } from './apuracao.page';
+
+describe('ApuracaoPage', () => {
+  const api = environment.apiUrl;
+  const aberta = { id: 2, status: 'ABERTA', data: '2026-12-06', turno: 2 };
+  const encerrada = { ...aberta, id: 1, status: 'ENCERRADA', turno: 1 };
+  const linha = { candidatoId: 1, candidato: 'Lia', numero: 15, partido: 'ABC', cargo: 'GOVERNADOR', totalVotos: 2 };
+  const outra = { ...linha, candidatoId: 2, candidato: 'Rui', numero: 25, totalVotos: 1 };
+
+  function criar(resultadoFinal: boolean, eleicaoId: string | null, perfil: Perfil = 'ELEITOR') {
+    TestBed.configureTestingModule({
+      imports: [IonicModule.forRoot(), ApuracaoPage],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: { perfil: signal(perfil) } },
+        { provide: ActivatedRoute, useValue: { snapshot: {
+          data: { resultadoFinal },
+          queryParamMap: convertToParamMap(eleicaoId ? { eleicaoId } : {}),
+        } } },
+      ],
+    });
+    const fixture = TestBed.createComponent(ApuracaoPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.componentInstance.ionViewWillEnter();
+    http.expectOne(api + '/apuracao/eleicoes').flush([aberta, encerrada]);
+    return { fixture, http, texto: () => fixture.nativeElement.textContent as string };
+  }
+
+  it('FE-25: mostra os votos de cada cargo da eleição aberta', () => {
+    const { fixture, http, texto } = criar(false, '2');
+    http.expectOne(api + '/apuracao/eleicoes/2/parcial').flush([linha, outra]);
+    fixture.detectChanges();
+
+    expect(texto()).toContain('Governador');
+    expect(texto()).toContain('Lia');
+    expect(texto()).toContain('2 votos');
+    expect(texto()).toContain('1 voto');
+    http.verify();
+  });
+
+  it('FE-25: sem atalho, escolhe a eleição aberta', () => {
+    const { fixture, http, texto } = criar(false, null);
+    http.expectOne(api + '/apuracao/eleicoes/2/parcial').flush([linha]);
+    fixture.detectChanges();
+
+    expect(texto()).toContain('Lia');
+    http.verify();
+  });
+
+  it('FE-25: puxar a tela consulta de novo, mantém os dados e fecha o indicador', () => {
+    const { fixture, http, texto } = criar(false, '2');
+    http.expectOne(api + '/apuracao/eleicoes/2/parcial').flush([linha]);
+    const complete = vi.fn();
+
+    fixture.componentInstance.atualizar({ detail: { complete } } as unknown as RefresherCustomEvent);
+    fixture.detectChanges();
+    expect(texto()).toContain('2 votos');
+    expect(fixture.componentInstance.carregando()).toBe(false);
+
+    http.expectOne(api + '/apuracao/eleicoes').flush([aberta, encerrada]);
+    http.expectOne(api + '/apuracao/eleicoes/2/parcial').flush([{ ...linha, totalVotos: 3 }]);
+    fixture.detectChanges();
+
+    expect(texto()).toContain('3 votos');
+    expect(complete).toHaveBeenCalledTimes(1);
+    http.verify();
+  });
+
+  it('FE-25: não consulta a parcial de uma eleição já encerrada', () => {
+    const { fixture, http, texto } = criar(false, '1');
+    fixture.detectChanges();
+
+    expect(texto()).toContain('Consulta indisponível');
+    http.expectNone(api + '/apuracao/eleicoes/1/parcial');
+    http.verify();
+  });
+
+  it('FE-26: o candidato vê o cargo que disputa', () => {
+    const { fixture, http, texto } = criar(false, '2', 'CANDIDATO');
+    http.expectOne(api + '/apuracao/eleicoes/2/parcial').flush([linha]);
+    fixture.detectChanges();
+
+    expect(texto()).toContain('Você acompanha o cargo que disputa: Governador');
+    http.verify();
+  });
+
+  it('FE-26: o 403 de cargo negado vira mensagem na tela', () => {
+    const { fixture, http, texto } = criar(false, '2', 'CANDIDATO');
+    http.expectOne(api + '/apuracao/eleicoes/2/parcial')
+      .flush({ status: 403, mensagem: 'Candidato só acompanha o cargo que disputa' }, { status: 403, statusText: 'Forbidden' });
+    fixture.detectChanges();
+
+    expect(texto()).toContain(MENSAGEM_CARGO_NEGADO);
+    http.verify();
+  });
+
+  it('FE-27 e FE-28: mostra o resultado e destaca o mais votado', () => {
+    const { fixture, http, texto } = criar(true, '1');
+    http.expectOne(api + '/apuracao/eleicoes/1/resultado').flush({
+      eleicaoId: 1,
+      cargos: [{ cargo: 'GOVERNADOR', maisVotado: linha, desempatePorIdade: false, candidatos: [linha, outra] }],
+    });
+    fixture.detectChanges();
+
+    expect(texto()).toContain('Mais votado');
+    expect(fixture.nativeElement.querySelector('.vencedor').textContent).toContain('Lia');
+    expect(fixture.nativeElement.querySelectorAll('.item-vencedor').length).toBe(1);
+    expect(texto()).toContain('Vencedor');
+    expect(texto()).not.toContain('Empate em votos');
+    http.verify();
+  });
+
+  it('FE-28: avisa quando o empate foi decidido pela idade', () => {
+    const { fixture, http, texto } = criar(true, '1');
+    http.expectOne(api + '/apuracao/eleicoes/1/resultado').flush({
+      eleicaoId: 1,
+      cargos: [{ cargo: 'GOVERNADOR', maisVotado: linha, desempatePorIdade: true, candidatos: [linha, { ...outra, totalVotos: 2 }] }],
+    });
+    fixture.detectChanges();
+
+    expect(texto()).toContain('Empate em votos: venceu o candidato mais velho.');
+    http.verify();
+  });
+
+  it('FE-28: cargo sem votos não tem mais votado', () => {
+    const { fixture, http, texto } = criar(true, '1');
+    const semVoto = { ...linha, totalVotos: 0 };
+    http.expectOne(api + '/apuracao/eleicoes/1/resultado').flush({
+      eleicaoId: 1,
+      cargos: [{ cargo: 'GOVERNADOR', maisVotado: null, desempatePorIdade: false, candidatos: [semVoto] }],
+    });
+    fixture.detectChanges();
+
+    expect(texto()).toContain('Nenhum voto neste cargo');
+    expect(fixture.nativeElement.querySelector('.vencedor')).toBeNull();
+    http.verify();
+  });
+
+  it('FE-27: antes do encerramento explica que o resultado não está disponível', () => {
+    const { fixture, http, texto } = criar(true, '2');
+    fixture.detectChanges();
+
+    expect(texto()).toContain('O resultado fica disponível após o encerramento da eleição.');
+    http.expectNone(api + '/apuracao/eleicoes/2/resultado');
+    http.verify();
+  });
+});

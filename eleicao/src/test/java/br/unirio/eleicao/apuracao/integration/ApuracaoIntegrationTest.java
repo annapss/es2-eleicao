@@ -190,6 +190,24 @@ class ApuracaoIntegrationTest {
     }
 
     @Test
+    void listaEleicoesConformeOPerfil() throws Exception {
+        Eleicao outra = criarEleicao(2);
+        candidato(eleicao, Cargo.GOVERNADOR, 15, "gov");
+        String candidato = ApoioTeste.bearer(mockMvc, "gov", "senha-teste");
+
+        mockMvc.perform(get("/api/apuracao/eleicoes").header("Authorization", eleitor))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)));
+        mockMvc.perform(get("/api/apuracao/eleicoes").header("Authorization", candidato))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].id").value(eleicao.id()))
+                .andExpect(jsonPath("$[0].status").value("AGENDADA"));
+        mockMvc.perform(get("/api/apuracao/eleicoes"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void exigeAutenticacao() throws Exception {
         mockMvc.perform(get("/api/apuracao/eleicoes/{id}/parcial", eleicao.id()))
                 .andExpect(status().isUnauthorized());

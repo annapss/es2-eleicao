@@ -62,6 +62,11 @@ const routes: Routes = [
         loadChildren: () =>
           import('./pages/chefe/candidatos/candidatos.module').then((m) => m.CandidatosPageModule),
       },
+      {
+        // FE-25: o Chefe da Seção também acompanha todos os cargos.
+        path: 'acompanhamento',
+        loadComponent: () => import('./pages/apuracao/apuracao.page').then((m) => m.ApuracaoPage),
+      },
       { path: '', redirectTo: 'home', pathMatch: 'full' },
     ],
   },
@@ -85,13 +90,13 @@ const routes: Routes = [
       {
         path: 'acompanhamento',
         loadComponent: () =>
-          import('./pages/eleitor/apuracao/apuracao.page').then((m) => m.EleitorApuracaoPage),
+          import('./pages/apuracao/apuracao.page').then((m) => m.ApuracaoPage),
       },
       {
         path: 'resultado',
         data: { resultadoFinal: true },
         loadComponent: () =>
-          import('./pages/eleitor/apuracao/apuracao.page').then((m) => m.EleitorApuracaoPage),
+          import('./pages/apuracao/apuracao.page').then((m) => m.ApuracaoPage),
       },
       { path: '', redirectTo: 'home', pathMatch: 'full' },
     ],
@@ -105,8 +110,20 @@ const routes: Routes = [
         loadChildren: () =>
           import('./pages/candidato/home/home.module').then((m) => m.CandidatoHomePageModule),
       },
+      {
+        // FE-26: acompanhamento só do cargo do candidato (o back-end filtra o cargo).
+        path: 'acompanhamento',
+        loadComponent: () => import('./pages/apuracao/apuracao.page').then((m) => m.ApuracaoPage),
+      },
       { path: '', redirectTo: 'home', pathMatch: 'full' },
     ],
+  },
+  {
+    // FE-27 e FE-28: resultado final, aberto aos três perfis (o eleitor também usa /eleitor/resultado).
+    path: 'resultado',
+    canActivate: [perfilGuard('CHEFE_SECAO', 'ELEITOR', 'CANDIDATO')],
+    data: { resultadoFinal: true },
+    loadComponent: () => import('./pages/apuracao/apuracao.page').then((m) => m.ApuracaoPage),
   },
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: '**', redirectTo: 'login' },
