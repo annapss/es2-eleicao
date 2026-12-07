@@ -25,4 +25,7 @@ public interface CandidatoRepository extends JpaRepository<Candidato, Long> {
     @Query("select c from Candidato c where c.usuarioId = :usuarioId and c.eleicaoId = :eleicaoId")
     Optional<Candidato> buscarPorUsuarioEEleicao(@Param("usuarioId") Long usuarioId,
                                                  @Param("eleicaoId") Long eleicaoId);
+
+    @Query("select count(c) from Candidato c where c.partidoId = :partidoId")
+    long contarPorPartido(@Param("partidoId") Long partidoId);
 }

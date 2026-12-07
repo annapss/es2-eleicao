@@ -1,9 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
 
 import { DESCRICAO_STATUS, Eleicao } from '../../../../models/eleicao';
+import { Candidato } from '../../../../models/candidato';
 import { ErroApi } from '../../../../models/erro-api';
+import { CandidatoService } from '../../../../services/candidato.service';
 import { EleicaoService } from '../../../../services/eleicao.service';
 
 /**
@@ -19,9 +21,11 @@ import { EleicaoService } from '../../../../services/eleicao.service';
 })
 export class EleicaoDetalhePage {
   private readonly eleicaoService = inject(EleicaoService);
+  private readonly candidatoService = inject(CandidatoService);
   private readonly rota = inject(ActivatedRoute);
 
   readonly eleicao = signal<Eleicao | null>(null);
+  readonly candidatos = signal<Candidato[]>([]);
   readonly carregando = signal(true);
   readonly erro = signal<ErroApi | null>(null);
 
@@ -57,8 +61,10 @@ export class EleicaoDetalhePage {
     if (!this.eleicao()) {
       this.carregando.set(true);
     }
-    this.eleicaoService
-      .buscar(id)
+    forkJoin({
+      eleicao: this.eleicaoService.buscar(id),
+      candidatos: this.candidatoService.listar({ eleicaoId: id }),
+    })
       .pipe(
         finalize(() => {
           this.carregando.set(false);
@@ -66,9 +72,13 @@ export class EleicaoDetalhePage {
         }),
       )
       .subscribe({
-        next: (e) => this.eleicao.set(e),
+        next: ({ eleicao, candidatos }) => {
+          this.eleicao.set(eleicao);
+          this.candidatos.set(candidatos);
+        },
         error: (erro: ErroApi) => {
           this.eleicao.set(null);
+          this.candidatos.set([]);
           this.erro.set(erro);
         },
       });

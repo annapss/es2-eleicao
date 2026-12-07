@@ -3,3 +3,8 @@ export interface Partido {
   sigla: string;
   nome: string;
 }
+
+export interface NovoPartido {
+  sigla: string;
+  nome: string;
+}

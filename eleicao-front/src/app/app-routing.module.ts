@@ -57,6 +57,11 @@ const routes: Routes = [
           import('./pages/chefe/eleitores/eleitores.module').then((m) => m.EleitoresPageModule),
       },
       {
+        path: 'partidos',
+        loadChildren: () =>
+          import('./pages/chefe/partidos/partidos.module').then((m) => m.PartidosPageModule),
+      },
+      {
         // FE-14 a FE-17: cadastro e gerenciamento de candidatos.
         path: 'candidatos',
         loadChildren: () =>

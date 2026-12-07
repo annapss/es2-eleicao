@@ -12,6 +12,7 @@ import br.unirio.eleicao.shared.NaoEncontradoException;
 import br.unirio.eleicao.shared.Perfil;
 import br.unirio.eleicao.shared.StatusEleicao;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -104,6 +105,32 @@ public class CandidatoServico {
         return partidos.findAll().stream()
                 .map(partido -> new PartidoDto(partido.id(), partido.sigla(), partido.nome()))
                 .toList();
+    }
+
+    @Transactional
+    public PartidoDto atualizarPartido(Long id, NovoPartido dados) {
+        Partido partido = partidos.findById(id)
+                .orElseThrow(() -> new NaoEncontradoException("Partido não encontrado"));
+        if (partidos.contarPorSiglaDeOutroPartido(dados.sigla(), id) > 0) {
+            throw new ConflitoException("Sigla de partido já cadastrada");
+        }
+        partido.alterar(dados.sigla(), dados.nome());
+        return new PartidoDto(partido.id(), partido.sigla(), partido.nome());
+    }
+
+    @Transactional
+    public void excluirPartido(Long id) {
+        Partido partido = partidos.findById(id)
+                .orElseThrow(() -> new NaoEncontradoException("Partido não encontrado"));
+        if (candidatos.contarPorPartido(id) > 0) {
+            throw new ConflitoException("Partido não pode ser excluído enquanto houver candidatos vinculados");
+        }
+        try {
+            partidos.delete(partido);
+            partidos.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw new ConflitoException("Partido não pode ser excluído porque possui registros vinculados");
+        }
     }
 
     private Long criarConta(NovoCandidato dados) {

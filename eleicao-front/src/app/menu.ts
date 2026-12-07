@@ -20,6 +20,7 @@ export const ITENS_MENU: ItemMenu[] = [
   { titulo: 'Início', rota: '/chefe/home', icone: 'home-outline', perfis: ['CHEFE_SECAO'] },
   { titulo: 'Eleições', rota: '/chefe/eleicoes', icone: 'calendar-outline', perfis: ['CHEFE_SECAO'] },
   { titulo: 'Eleitores', rota: '/chefe/eleitores', icone: 'people-outline', perfis: ['CHEFE_SECAO'] },
+  { titulo: 'Partidos', rota: '/chefe/partidos', icone: 'flag-outline', perfis: ['CHEFE_SECAO'] },
   { titulo: 'Candidatos', rota: '/chefe/candidatos', icone: 'people-outline', perfis: ['CHEFE_SECAO'] },
   { titulo: 'Acompanhamento', rota: '/chefe/acompanhamento', icone: 'stats-chart-outline', perfis: ['CHEFE_SECAO'] },
   {
