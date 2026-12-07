@@ -76,6 +76,10 @@
         </ion-select>
         @if (partidos().length === 0) {
           <p class="texto-secundario aviso-lista">Nenhum partido cadastrado. Cadastre um partido antes de incluir candidatos.</p>
+          <ion-button size="small" fill="outline" routerLink="/chefe/partidos">
+            <ion-icon slot="start" name="flag-outline"></ion-icon>
+            Cadastrar partido
+          </ion-button>
         }
 
         <ion-select

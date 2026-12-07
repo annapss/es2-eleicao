@@ -109,6 +109,16 @@ export class CandidatoFormPage {
         next: ({ partidos, eleicoes, candidato }) => {
           this.partidos.set(partidos);
           this.eleicoes.set(eleicoes.filter((eleicao) => eleicao.status === 'AGENDADA'));
+          if (id === null) {
+            const eleicaoParam = Number(this.route.snapshot.queryParamMap.get('eleicaoId'));
+            if (
+              Number.isInteger(eleicaoParam) &&
+              eleicaoParam > 0 &&
+              this.eleicoes().some((eleicao) => eleicao.id === eleicaoParam)
+            ) {
+              this.form.patchValue({ eleicaoId: eleicaoParam });
+            }
+          }
           if (candidato) this.preencherEdicao(candidato, partidos);
         },
         error: (erro: ErroApi) => this.erro.set(erro.mensagem),

@@ -52,6 +52,46 @@
 
         <app-acoes-eleicao [eleicao]="e" (alterada)="eleicao.set($event)" (desatualizada)="carregar()" />
       </section>
+
+      <section class="candidatos-eleicao">
+        <div class="cabecalho-secao">
+          <h2>Candidatos desta eleição</h2>
+          <ion-button
+            size="small"
+            fill="outline"
+            [routerLink]="['/chefe/candidatos/novo']"
+            [queryParams]="{ eleicaoId: e.id }"
+          >
+            <ion-icon slot="start" name="add-outline"></ion-icon>
+            Cadastrar
+          </ion-button>
+        </div>
+
+        @for (candidato of candidatos(); track candidato.id) {
+          <app-card-candidato class="cartao candidato" [candidato]="candidato" [modoAdministracao]="true">
+            <div class="acoes-candidato" acoes-candidato>
+              <ion-button fill="outline" [routerLink]="['/chefe/candidatos', candidato.id, 'editar']">
+                <ion-icon slot="start" name="create-outline"></ion-icon>
+                Editar
+              </ion-button>
+            </div>
+          </app-card-candidato>
+        } @empty {
+          <app-lista-vazia
+            titulo="Nenhum candidato cadastrado"
+            texto="Cadastre candidatos para esta eleição."
+            icone="people-outline"
+          >
+            <ion-button
+              [routerLink]="['/chefe/candidatos/novo']"
+              [queryParams]="{ eleicaoId: e.id }"
+            >
+              <ion-icon slot="start" name="add-outline"></ion-icon>
+              Cadastrar candidato
+            </ion-button>
+          </app-lista-vazia>
+        }
+      </section>
     }
   </div>
 </ion-content>

@@ -42,3 +42,31 @@
     font-size: 1.25rem;
   }
 }
+
+.candidatos-eleicao {
+  margin-top: 18px;
+  padding-bottom: 80px;
+
+  .cabecalho-secao {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+
+    h2 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+  }
+
+  .candidato {
+    margin-bottom: 12px;
+  }
+
+  .acoes-candidato {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 12px 12px;
+  }
+}

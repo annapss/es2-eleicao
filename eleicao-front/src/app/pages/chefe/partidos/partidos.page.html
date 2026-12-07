@@ -1,0 +1,97 @@
+<app-cabecalho titulo="Partidos" />
+
+<ion-content class="ion-padding">
+  <ion-refresher slot="fixed" (ionRefresh)="recarregar($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="conteudo-estreito">
+    <form class="cartao" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+      <h2>{{ editandoId() ? 'Editar partido' : 'Cadastrar partido' }}</h2>
+
+      @if (erro(); as e) {
+        <div class="aviso-erro" role="alert">
+          <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+          <span>{{ e.mensagem }}</span>
+        </div>
+      }
+
+      <ion-input
+        class="campo"
+        formControlName="sigla"
+        label="Sigla"
+        labelPlacement="stacked"
+        fill="outline"
+        maxlength="20"
+        autocapitalize="characters"
+        [class.ion-invalid]="campoInvalido('sigla')"
+        [class.ion-touched]="campoInvalido('sigla')"
+        errorText="Informe a sigla do partido."
+      ></ion-input>
+
+      <ion-input
+        class="campo"
+        formControlName="nome"
+        label="Nome"
+        labelPlacement="stacked"
+        fill="outline"
+        maxlength="100"
+        [class.ion-invalid]="campoInvalido('nome')"
+        [class.ion-touched]="campoInvalido('nome')"
+        errorText="Informe o nome do partido."
+      ></ion-input>
+
+      <ion-button type="submit" expand="block" [disabled]="enviando()">
+        @if (enviando()) {
+          <app-carregando [compacto]="true" />
+        } @else {
+          <ion-icon slot="start" name="add-outline"></ion-icon>
+          {{ editandoId() ? 'Salvar alterações' : 'Cadastrar partido' }}
+        }
+      </ion-button>
+      @if (editandoId()) {
+        <ion-button type="button" expand="block" fill="clear" (click)="cancelarEdicao()">
+          Cancelar edição
+        </ion-button>
+      }
+    </form>
+
+    @if (carregando()) {
+      <app-carregando texto="Buscando partidos..." />
+    } @else if (erro() && partidos().length === 0) {
+      <app-mensagem-erro [mensagem]="erro()!.mensagem" (tentarNovamente)="carregar()" />
+    } @else {
+      <h2 class="titulo-lista">Partidos cadastrados</h2>
+      @for (partido of partidos(); track partido.id) {
+        <article class="cartao partido">
+          <span class="sigla">{{ partido.sigla }}</span>
+          <div class="dados-partido">
+            <h3>{{ partido.nome }}</h3>
+            <p class="texto-secundario">Partido nº {{ partido.id }}</p>
+          </div>
+          <div class="acoes">
+            <ion-button fill="outline" [disabled]="enviando()" (click)="editar(partido)">
+              <ion-icon slot="start" name="create-outline"></ion-icon>
+              Editar
+            </ion-button>
+            <ion-button
+              color="danger"
+              fill="clear"
+              [disabled]="excluindoId() === partido.id"
+              (click)="excluir(partido)"
+            >
+              <ion-icon slot="start" name="trash-outline"></ion-icon>
+              Excluir
+            </ion-button>
+          </div>
+        </article>
+      } @empty {
+        <app-lista-vazia
+          titulo="Nenhum partido cadastrado"
+          texto="Use o formulário acima para cadastrar o primeiro partido."
+          icone="flag-outline"
+        />
+      }
+    }
+  </div>
+</ion-content>

@@ -39,4 +39,9 @@ public class Partido {
     public String nome() {
         return nome;
     }
+
+    public void alterar(String sigla, String nome) {
+        this.sigla = sigla;
+        this.nome = nome;
+    }
 }
