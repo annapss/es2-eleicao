@@ -53,6 +53,10 @@ public class ApuracaoController {
                     + "votado. Cargos sem candidatos vêm com lista vazia. Cada cargo traz o maisVotado (nulo se "
                     + "o cargo não teve votos): em empate de votos vence o candidato mais velho, e o campo "
                     + "desempatePorIdade fica true; se nasceram no mesmo dia, vence o de menor número. "
+                    + "Cada cargo traz também a situacao e o totalVotos. No 1º turno, só é ELEITO quem tem mais de "
+                    + "50% dos votos do cargo; sem isso, a situação é SEGUNDO_TURNO e segundoTurno lista os dois "
+                    + "mais votados (o 2º turno é cadastrado pelo Chefe da Seção). No 2º turno, o mais votado é "
+                    + "ELEITO. Cargo sem votos fica SEM_VOTOS. "
                     + "Eleitor, Candidato e Chefe da Seção veem "
                     + "todos os cargos. Eleição inexistente retorna 404; AGENDADA ou ABERTA retorna 422.")
     @GetMapping("/eleicoes/{eleicaoId}/resultado")
