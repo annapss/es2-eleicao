@@ -59,10 +59,10 @@ class VotoServicoTest {
     @Test
     void registraEscolhaDoEleitorAutenticado() {
         prepararCandidatoValido();
-        when(pendentes.inserirSeAusente(9L, 7L, 4L, 15L)).thenReturn(1);
+        when(pendentes.inserirSeAusente(9L, 7L, 4L, 15L, "NOMINAL")).thenReturn(1);
         servico.registrar(7L, dados);
         verify(eleicoes).exigirStatus(7L, StatusEleicao.ABERTA);
-        verify(pendentes).inserirSeAusente(9L, 7L, 4L, 15L);
+        verify(pendentes).inserirSeAusente(9L, 7L, 4L, 15L, "NOMINAL");
     }
 
     @Test

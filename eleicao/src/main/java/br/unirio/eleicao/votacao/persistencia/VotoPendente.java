@@ -4,6 +4,8 @@ import br.unirio.eleicao.shared.ConversorMomento;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.IdClass;
 import jakarta.persistence.PrePersist;
@@ -28,8 +30,12 @@ public class VotoPendente {
     @Column(name = "cargo_id", nullable = false)
     private Long cargoId;
 
-    @Column(name = "candidato_id", nullable = false)
+    @Column(name = "candidato_id")
     private Long candidatoId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private TipoVoto tipo = TipoVoto.NOMINAL;
 
     @Convert(converter = ConversorMomento.class)
     @Column(name = "registrado_em", nullable = false)
@@ -66,6 +72,10 @@ public class VotoPendente {
 
     public Long candidatoId() {
         return candidatoId;
+    }
+
+    public TipoVoto tipo() {
+        return tipo;
     }
 
     public LocalDateTime registradoEm() {

@@ -3,6 +3,7 @@ package br.unirio.eleicao.apuracao.web;
 import br.unirio.eleicao.apuracao.servico.ApuracaoServico;
 import br.unirio.eleicao.apuracao.servico.LinhaApuracao;
 import br.unirio.eleicao.apuracao.servico.ResultadoFinal;
+import br.unirio.eleicao.apuracao.servico.ResumoParcialCargo;
 import br.unirio.eleicao.eleicao.servico.EleicaoDto;
 import br.unirio.eleicao.shared.Cargo;
 import io.swagger.v3.oas.annotations.Operation;
@@ -47,16 +48,26 @@ public class ApuracaoController {
         return servico.parcial(eleicaoId, cargo);
     }
 
+    @Operation(summary = "Consultar totalização parcial por cargo",
+            description = "Lista os candidatos e os totais de votos válidos, brancos e nulos. "
+                    + "Aplica as mesmas permissões e filtros da parcial por candidato.")
+    @GetMapping("/eleicoes/{eleicaoId}/parcial/resumo")
+    public List<ResumoParcialCargo> resumoParcial(@PathVariable Long eleicaoId,
+                                                  @RequestParam(required = false) Cargo cargo) {
+        return servico.resumoParcial(eleicaoId, cargo);
+    }
+
     @Operation(summary = "Consultar o resultado final",
             description = "Disponível somente com a eleição ENCERRADA. Retorna todos os cargos, na ordem oficial, "
                     + "cada um com seus candidatos (cargo, número, partido e votos), do mais votado para o menos "
                     + "votado. Cargos sem candidatos vêm com lista vazia. Cada cargo traz o maisVotado (nulo se "
-                    + "o cargo não teve votos): em empate de votos vence o candidato mais velho, e o campo "
+                    + "o cargo não teve votos válidos): em empate de votos vence o candidato mais velho, e o campo "
                     + "desempatePorIdade fica true; se nasceram no mesmo dia, vence o de menor número. "
-                    + "Cada cargo traz também a situacao e o totalVotos. No 1º turno, só é ELEITO quem tem mais de "
-                    + "50% dos votos do cargo; sem isso, a situação é SEGUNDO_TURNO e segundoTurno lista os dois "
+                    + "Cada cargo traz situacao, totalVotos (válidos), totalBrancos e totalNulos. No 1º turno, "
+                    + "só é ELEITO quem tem mais de 50% dos votos válidos do cargo. Caso contrário, "
+                    + "a situação é SEGUNDO_TURNO e segundoTurno lista os dois "
                     + "mais votados (o 2º turno é cadastrado pelo Chefe da Seção). No 2º turno, o mais votado é "
-                    + "ELEITO. Cargo sem votos fica SEM_VOTOS. "
+                    + "ELEITO. Cargo sem votos válidos fica SEM_VOTOS. "
                     + "Eleitor, Candidato e Chefe da Seção veem "
                     + "todos os cargos. Eleição inexistente retorna 404; AGENDADA ou ABERTA retorna 422.")
     @GetMapping("/eleicoes/{eleicaoId}/resultado")

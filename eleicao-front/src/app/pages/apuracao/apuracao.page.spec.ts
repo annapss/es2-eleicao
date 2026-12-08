@@ -18,6 +18,14 @@ describe('ApuracaoPage', () => {
   const linha = { candidatoId: 1, candidato: 'Lia', numero: 15, partido: 'ABC', cargo: 'GOVERNADOR', totalVotos: 2 };
   const outra = { ...linha, candidatoId: 2, candidato: 'Rui', numero: 25, totalVotos: 1 };
 
+  const resumo = (candidatos = [linha]) => [{
+    cargo: 'GOVERNADOR',
+    candidatos,
+    totalVotos: candidatos.reduce((total, candidato) => total + candidato.totalVotos, 0),
+    totalBrancos: 1,
+    totalNulos: 2,
+  }];
+
   function criar(resultadoFinal: boolean, eleicaoId: string | null, perfil: Perfil = 'ELEITOR', computador = false) {
     TestBed.configureTestingModule({
       imports: [IonicModule.forRoot(), ApuracaoPage],
@@ -42,8 +50,11 @@ describe('ApuracaoPage', () => {
 
   it('FE-25: mostra os votos de cada cargo da eleição aberta', () => {
     const { fixture, http, texto } = criar(false, '2');
-    http.expectOne(api + '/apuracao/eleicoes/2/parcial').flush([linha, outra]);
+    http.expectOne(api + '/apuracao/eleicoes/2/parcial/resumo').flush(resumo([linha, outra]));
     fixture.detectChanges();
+    expect(texto()).toContain('Válidos: 3');
+    expect(texto()).toContain('Brancos: 1');
+    expect(texto()).toContain('Nulos: 2');
 
     expect(texto()).toContain('Governador');
     expect(texto()).toContain('Lia');
@@ -54,7 +65,7 @@ describe('ApuracaoPage', () => {
 
   it('FE-25: sem atalho, escolhe a eleição aberta', () => {
     const { fixture, http, texto } = criar(false, null);
-    http.expectOne(api + '/apuracao/eleicoes/2/parcial').flush([linha]);
+    http.expectOne(api + '/apuracao/eleicoes/2/parcial/resumo').flush(resumo([linha]));
     fixture.detectChanges();
 
     expect(texto()).toContain('Lia');
@@ -63,7 +74,7 @@ describe('ApuracaoPage', () => {
 
   it('FE-25: puxar a tela consulta de novo, mantém os dados e fecha o indicador', () => {
     const { fixture, http, texto } = criar(false, '2');
-    http.expectOne(api + '/apuracao/eleicoes/2/parcial').flush([linha]);
+    http.expectOne(api + '/apuracao/eleicoes/2/parcial/resumo').flush(resumo([linha]));
     const complete = vi.fn();
 
     fixture.componentInstance.atualizar({ detail: { complete } } as unknown as RefresherCustomEvent);
@@ -72,7 +83,7 @@ describe('ApuracaoPage', () => {
     expect(fixture.componentInstance.carregando()).toBe(false);
 
     http.expectOne(api + '/apuracao/eleicoes').flush([aberta, encerrada]);
-    http.expectOne(api + '/apuracao/eleicoes/2/parcial').flush([{ ...linha, totalVotos: 3 }]);
+    http.expectOne(api + '/apuracao/eleicoes/2/parcial/resumo').flush(resumo([{ ...linha, totalVotos: 3 }]));
     fixture.detectChanges();
 
     expect(texto()).toContain('3 votos');
@@ -82,7 +93,7 @@ describe('ApuracaoPage', () => {
 
   it('FE-25: no computador mostra o botão "Atualizar", que consulta de novo', () => {
     const { fixture, http, texto } = criar(false, '2', 'ELEITOR', true);
-    http.expectOne(api + '/apuracao/eleicoes/2/parcial').flush([linha]);
+    http.expectOne(api + '/apuracao/eleicoes/2/parcial/resumo').flush(resumo([linha]));
     fixture.detectChanges();
 
     const botao: HTMLElement = fixture.nativeElement.querySelector('.botao-atualizar');
@@ -91,7 +102,7 @@ describe('ApuracaoPage', () => {
 
     botao.click();
     http.expectOne(api + '/apuracao/eleicoes').flush([aberta, encerrada]);
-    http.expectOne(api + '/apuracao/eleicoes/2/parcial').flush([{ ...linha, totalVotos: 5 }]);
+    http.expectOne(api + '/apuracao/eleicoes/2/parcial/resumo').flush(resumo([{ ...linha, totalVotos: 5 }]));
     fixture.detectChanges();
 
     expect(texto()).toContain('5 votos');
@@ -100,7 +111,7 @@ describe('ApuracaoPage', () => {
 
   it('FE-25: no celular não mostra o botão, só o puxar para atualizar', () => {
     const { fixture, http, texto } = criar(false, '2');
-    http.expectOne(api + '/apuracao/eleicoes/2/parcial').flush([linha]);
+    http.expectOne(api + '/apuracao/eleicoes/2/parcial/resumo').flush(resumo([linha]));
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.botao-atualizar')).toBeNull();
@@ -113,13 +124,13 @@ describe('ApuracaoPage', () => {
     fixture.detectChanges();
 
     expect(texto()).toContain('Consulta indisponível');
-    http.expectNone(api + '/apuracao/eleicoes/1/parcial');
+    http.expectNone(api + '/apuracao/eleicoes/1/parcial/resumo');
     http.verify();
   });
 
   it('FE-26: o candidato vê o cargo que disputa', () => {
     const { fixture, http, texto } = criar(false, '2', 'CANDIDATO');
-    http.expectOne(api + '/apuracao/eleicoes/2/parcial').flush([linha]);
+    http.expectOne(api + '/apuracao/eleicoes/2/parcial/resumo').flush(resumo([linha]));
     fixture.detectChanges();
 
     expect(texto()).toContain('Você acompanha o cargo que disputa: Governador');
@@ -128,7 +139,7 @@ describe('ApuracaoPage', () => {
 
   it('FE-26: o 403 de cargo negado vira mensagem na tela', () => {
     const { fixture, http, texto } = criar(false, '2', 'CANDIDATO');
-    http.expectOne(api + '/apuracao/eleicoes/2/parcial')
+    http.expectOne(api + '/apuracao/eleicoes/2/parcial/resumo')
       .flush({ status: 403, mensagem: 'Candidato só acompanha o cargo que disputa' }, { status: 403, statusText: 'Forbidden' });
     fixture.detectChanges();
 
@@ -142,14 +153,14 @@ describe('ApuracaoPage', () => {
       eleicaoId: 1,
       turno: 1,
       cargos: [{
-        cargo: 'GOVERNADOR', situacao: 'ELEITO', totalVotos: 3, maisVotado: linha, eleito: linha,
+        cargo: 'GOVERNADOR', situacao: 'ELEITO', totalVotos: 3, totalBrancos: 1, totalNulos: 2, maisVotado: linha, eleito: linha,
         desempatePorIdade: false, segundoTurno: [], candidatos: [linha, outra],
       }],
     });
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.vencedor').textContent).toContain('Lia');
-    expect(texto()).toContain('Eleito no 1º turno, com mais de 50% dos votos.');
+    expect(texto()).toContain('Eleito no 1º turno, com mais de 50% dos votos válidos.');
     expect(texto()).toContain('66,7%');
     expect(fixture.nativeElement.querySelectorAll('.item-vencedor').length).toBe(1);
     expect(fixture.nativeElement.querySelector('.segundo-turno')).toBeNull();
@@ -212,7 +223,7 @@ describe('ApuracaoPage', () => {
     });
     fixture.detectChanges();
 
-    expect(texto()).toContain('Nenhum voto neste cargo');
+    expect(texto()).toContain('Nenhum voto válido neste cargo');
     expect(fixture.nativeElement.querySelector('.vencedor')).toBeNull();
     expect(fixture.nativeElement.querySelector('.segundo-turno')).toBeNull();
     http.verify();

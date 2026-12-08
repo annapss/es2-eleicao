@@ -26,6 +26,10 @@ export class VotacaoService {
     return this.api.post<void>(`/votacao/${eleicaoId}/votos`, { cargo, candidatoId }, this.opcoes);
   }
 
+  registrarInvalido(eleicaoId: number, cargo: Cargo, tipo: 'BRANCO' | 'NULO') {
+    return this.api.post<void>(`/votacao/${eleicaoId}/votos`, { cargo, tipo }, this.opcoes);
+  }
+
   consultarSituacao(eleicaoId: number) {
     return this.api.get<SituacaoPorCargo>(`/votacao/${eleicaoId}/situacao`, undefined, this.opcoes);
   }

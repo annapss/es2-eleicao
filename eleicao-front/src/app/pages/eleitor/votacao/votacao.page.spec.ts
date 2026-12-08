@@ -301,4 +301,78 @@ describe('VotacaoPage', () => {
     fixture.detectChanges();
     expect(secao('GOVERNADOR').textContent).toContain('Seu voto foi contabilizado.');
   });
+
+  function digitar(cargo: string, value: string): void {
+    secao(cargo).querySelector('ion-input')!.dispatchEvent(new CustomEvent('ionInput', { detail: { value } }));
+    fixture.detectChanges();
+  }
+
+  it('registra branco, recupera a pendência após atualizar e confirma o voto', () => {
+    abrirVotacao();
+    clicarAcao('GOVERNADOR', 'Votar em branco');
+    expect(secao('GOVERNADOR').textContent).toContain('Voto em branco selecionado');
+    expect(secao('GOVERNADOR').textContent).not.toContain('Votar em branco');
+    expect(secao('SENADOR').textContent).toContain('Votar em branco');
+
+    digitar('GOVERNADOR', '30');
+    expect(secao('GOVERNADOR').textContent).toContain('Votar em branco');
+    clicarAcao('GOVERNADOR', 'Votar em branco');
+    clicarAcao('GOVERNADOR', 'Revisar escolha');
+    expect(secao('GOVERNADOR').textContent).toContain('Voto em branco');
+    expect(secao('GOVERNADOR').textContent).toContain('fora dos votos válidos');
+    clicarAcao('GOVERNADOR', 'Registrar voto');
+    const envio = http.expectOne({ method: 'POST', url: url + '/2/votos' });
+    expect(envio.request.body).toEqual({ cargo: 'GOVERNADOR', tipo: 'BRANCO' });
+    envio.flush(null, { status: 201, statusText: 'Created' });
+    fixture.detectChanges();
+    expect(secao('GOVERNADOR').textContent).not.toContain('branco');
+    expect(secao('SENADOR').querySelector('button.card-candidato')).not.toBeNull();
+
+    fixture.componentInstance.carregar();
+    abrirVotacao({ GOVERNADOR: 'PENDENTE' });
+    clicarAcao('GOVERNADOR', 'Revisar confirmação');
+    clicarAcao('GOVERNADOR', 'Confirmar definitivamente');
+    http.expectOne({ method: 'POST', url: url + '/2/votos/GOVERNADOR/confirmacao' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+    expect(secao('GOVERNADOR').textContent).toContain('Voto confirmado');
+    expect(secao('GOVERNADOR').querySelector('ion-button')).toBeNull();
+  });
+
+  it('mostra nulo só para um número completo e permite corrigir para um candidato', () => {
+    abrirVotacao();
+    for (const parcial of ['', '0', '0a']) {
+      digitar('GOVERNADOR', parcial);
+      expect(secao('GOVERNADOR').textContent).not.toContain('Número não encontrado');
+      expect(fixture.componentInstance.escolhas().GOVERNADOR).toBeUndefined();
+    }
+
+    digitar('GOVERNADOR', '00');
+    expect(secao('GOVERNADOR').textContent).toContain('Número não encontrado');
+    clicarAcao('GOVERNADOR', 'Revisar escolha');
+    expect(secao('GOVERNADOR').textContent).toContain('Voto nulo');
+    clicarAcao('GOVERNADOR', 'Corrigir');
+
+    digitar('GOVERNADOR', '30');
+    clicarAcao('GOVERNADOR', 'Revisar escolha');
+    expect(secao('GOVERNADOR').textContent).toContain('Eva');
+    clicarAcao('GOVERNADOR', 'Registrar voto');
+    const registro = http.expectOne({ method: 'POST', url: url + '/2/votos' });
+    expect(registro.request.body).toEqual({ cargo: 'GOVERNADOR', candidatoId: 12 });
+    registro.flush(null, { status: 201, statusText: 'Created' });
+  });
+
+  it('registra nulo sem candidato ou número digitado no envio', () => {
+    abrirVotacao();
+    digitar('SENADOR', '000');
+    clicarAcao('SENADOR', 'Revisar escolha');
+    clicarAcao('SENADOR', 'Registrar voto');
+    const envio = http.expectOne({ method: 'POST', url: url + '/2/votos' });
+    expect(envio.request.body).toEqual({ cargo: 'SENADOR', tipo: 'NULO' });
+    envio.flush(null, { status: 201, statusText: 'Created' });
+    fixture.detectChanges();
+    expect(secao('SENADOR').textContent).toContain('pendente de confirmação');
+    expect(secao('SENADOR').textContent).not.toContain('nulo');
+    expect(fixture.componentInstance.numeros().SENADOR).toBe('');
+  });
 });

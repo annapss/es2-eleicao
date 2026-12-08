@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * Resultado de um cargo.
  *
- * @param totalVotos        votos confirmados do cargo, base do percentual de cada candidato
+ * @param totalVotos        votos nominais confirmados do cargo, base do percentual de cada candidato
  * @param maisVotado        o primeiro colocado (empate em votos decidido pela idade); nulo sem votos
  * @param desempatePorIdade houve empate em votos no primeiro lugar
  * @param eleito            o eleito, quando a situação é ELEITO; nulo nos outros casos
@@ -16,5 +16,5 @@ import java.util.List;
  */
 public record ResultadoCargo(Cargo cargo, SituacaoCargo situacao, long totalVotos, LinhaApuracao maisVotado,
                              boolean desempatePorIdade, LinhaApuracao eleito, List<LinhaApuracao> segundoTurno,
-                             List<LinhaApuracao> candidatos) {
+                             List<LinhaApuracao> candidatos, long totalBrancos, long totalNulos) {
 }

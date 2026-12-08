@@ -59,7 +59,7 @@ public class VotacaoController {
 
     @Operation(summary = "Registrar voto pendente",
             description = "Exclusivo de eleitores cadastrados. Registra uma escolha por cargo na eleição ABERTA. "
-                    + "O candidato deve pertencer ao cargo e à eleição. A escolha fica pendente de confirmação "
+                    + "Voto nominal exige candidato do cargo e da eleição. BRANCO e NULO dispensam candidatoId. A escolha fica pendente "
                     + "e ainda não conta na apuração. Retorna 201 sem corpo; dados inválidos retornam 400, "
                     + "eleição ou candidato inexistente 404, voto repetido ou já confirmado 409, "
                     + "eleição não aberta ou candidato de outro cargo/eleição 422.")

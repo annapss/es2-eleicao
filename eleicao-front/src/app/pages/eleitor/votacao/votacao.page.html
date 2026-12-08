@@ -34,6 +34,7 @@
           [texto]="descricaoStatus[atual.status]" icone="calendar-outline" />
       } @else {
         @for (grupo of grupos(); track grupo.cargo) {
+          @let escolha = escolhas()[grupo.cargo];
           <section class="cartao" [attr.aria-labelledby]="'cargo-' + grupo.cargo">
             <h2 [id]="'cargo-' + grupo.cargo">{{ grupo.titulo }}</h2>
             @if (bloqueiosRegistro()[grupo.cargo]; as mensagemBloqueio) {
@@ -62,16 +63,30 @@
                   Revisar confirmação
                 </ion-button>
               }
-            } @else if (emRevisao() === grupo.cargo && escolhas()[grupo.cargo]; as escolha) {
+            } @else if (emRevisao() === grupo.cargo && escolha) {
               <h3>Revise sua escolha</h3>
-              <p><strong>{{ escolha.nome }}</strong></p>
-              <p>Número {{ escolha.numero }} · {{ escolha.partido }}</p>
+              @switch (escolha.tipo) {
+                @case ('CANDIDATO') {
+                  <p><strong>{{ escolha.candidato.nome }}</strong></p>
+                  <p>Número {{ escolha.candidato.numero }} · {{ escolha.candidato.partido }}</p>
+                }
+                @case ('BRANCO') {
+                  <p><strong>Voto em branco</strong></p>
+                }
+                @case ('NULO') {
+                  <p><strong>Voto nulo</strong></p>
+                  <p>O número digitado não corresponde a nenhum candidato deste cargo.</p>
+                }
+              }
+              @if (escolha.tipo !== 'CANDIDATO') {
+                <p>Após a confirmação, conta como participação neste cargo e fica fora dos votos válidos.</p>
+              }
               <p>Após o registro, o voto fica pendente de confirmação.</p>
               @if (erroEnvio(); as mensagem) {
                 <p class="erro-registro" role="alert">{{ mensagem }}</p>
               }
               <ion-button fill="outline" [disabled]="enviando()" (click)="voltarDaRevisao()">
-                Alterar escolha
+                {{ escolha.tipo === 'NULO' ? 'Corrigir' : 'Alterar escolha' }}
               </ion-button>
               <ion-button [disabled]="enviando()" (click)="registrar(grupo.cargo)">
                 {{ enviando() ? 'Registrando...' : 'Registrar voto' }}
@@ -80,12 +95,28 @@
               <div class="opcoes">
                 @for (candidato of grupo.candidatos; track candidato.id) {
                   <app-card-candidato [candidato]="candidato" [mostrarCargo]="false"
-                    [selecionado]="escolhas()[grupo.cargo]?.id === candidato.id"
+                    [selecionado]="escolha?.tipo === 'CANDIDATO' && escolha.candidato.id === candidato.id"
                     [desabilitado]="emRevisao() !== null"
                     (selecionar)="escolher($event)" />
                 }
               </div>
-              <ion-button fill="outline" [disabled]="!escolhas()[grupo.cargo] || emRevisao() !== null"
+              <ion-input class="campo entrada-numero" type="text" inputmode="numeric"
+                label="Número do candidato" labelPlacement="stacked" fill="outline"
+                [maxlength]="grupo.tamanhos.at(-1) ?? 0"
+                [helperText]="'Dígitos aceitos para este cargo: ' + grupo.tamanhos.join(' ou ')"
+                [value]="numeros()[grupo.cargo] ?? ''" [disabled]="emRevisao() !== null"
+                (ionInput)="digitarNumero(grupo.cargo, $event.detail.value ?? '')" />
+              @if (escolha?.tipo === 'NULO') {
+                <p role="status">Número não encontrado. Revise para registrar um voto nulo.</p>
+              } @else if (escolha?.tipo === 'BRANCO') {
+                <p role="status">Voto em branco selecionado.</p>
+              }
+              @if (escolha?.tipo !== 'BRANCO') {
+                <ion-button fill="outline" [disabled]="emRevisao() !== null" (click)="escolherBranco(grupo.cargo)">
+                  Votar em branco
+                </ion-button>
+              }
+              <ion-button fill="outline" [disabled]="!escolha || emRevisao() !== null"
                 (click)="revisar(grupo.cargo)">
                 Revisar escolha
               </ion-button>
