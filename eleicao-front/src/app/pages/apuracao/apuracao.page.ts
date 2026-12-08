@@ -6,7 +6,7 @@ import { IonicModule, Platform, RefresherCustomEvent } from '@ionic/angular/lazy
 import { Observable, finalize, map, of, switchMap } from 'rxjs';
 
 import { ComponentesModule } from '../../components/componentes.module';
-import { CARGOS, ROTULO_CARGO } from '../../models/cargo';
+import { ROTULO_CARGO } from '../../models/cargo';
 import { Eleicao, selecionarEleicaoAtual, ultimaEleicaoEncerrada } from '../../models/eleicao';
 import { paraErroApi } from '../../models/erro-api';
 import { ApuracaoPorCargo, ApuracaoService, LinhaApuracao } from '../../services/apuracao.service';
@@ -180,10 +180,6 @@ export class ApuracaoPage {
     if (this.final) {
       return this.apuracao.resultado(eleicao.id).pipe(map((resultado) => ({ eleicao, grupos: resultado.cargos })));
     }
-    return this.apuracao.parcial(eleicao.id).pipe(map((linhas) => ({
-      eleicao,
-      grupos: CARGOS.map((cargo) => ({ cargo, candidatos: linhas.filter((linha) => linha.cargo === cargo) }))
-        .filter((grupo) => grupo.candidatos.length > 0),
-    })));
+    return this.apuracao.parcial(eleicao.id).pipe(map((grupos) => ({ eleicao, grupos })));
   }
 }

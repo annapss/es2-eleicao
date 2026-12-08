@@ -31,6 +31,8 @@ export interface ApuracaoPorCargo {
   candidatos: LinhaApuracao[];
   situacao?: SituacaoCargo;
   totalVotos?: number;
+  totalBrancos?: number;
+  totalNulos?: number;
   maisVotado?: LinhaApuracao | null;
   desempatePorIdade?: boolean;
   eleito?: LinhaApuracao | null;
@@ -60,7 +62,7 @@ export class ApuracaoService {
   }
 
   parcial(eleicaoId: number) {
-    return this.api.get<LinhaApuracao[]>(`/apuracao/eleicoes/${eleicaoId}/parcial`, undefined, this.opcoes);
+    return this.api.get<ApuracaoPorCargo[]>(`/apuracao/eleicoes/${eleicaoId}/parcial/resumo`, undefined, this.opcoes);
   }
 
   resultado(eleicaoId: number) {

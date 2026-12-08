@@ -26,6 +26,9 @@
       @for (grupo of grupos(); track grupo.cargo) {
         <section class="cartao">
           <h2>{{ rotuloCargo[grupo.cargo] }}</h2>
+          <p class="texto-secundario">
+            Válidos: {{ grupo.totalVotos ?? 0 }} · Brancos: {{ grupo.totalBrancos ?? 0 }} · Nulos: {{ grupo.totalNulos ?? 0 }}
+          </p>
           @if (final) {
             @if (grupo.situacao === 'ELEITO' && grupo.eleito; as eleito) {
               <div class="vencedor">
@@ -39,7 +42,7 @@
                     ({{ percentual(grupo, eleito) }})
                   </p>
                   @if (turno() === 1) {
-                    <p class="texto-secundario">Eleito no 1º turno, com mais de 50% dos votos.</p>
+                    <p class="texto-secundario">Eleito no 1º turno, com mais de 50% dos votos válidos.</p>
                   }
                   @if (grupo.desempatePorIdade) {
                     <p class="texto-secundario">Empate em votos: venceu o candidato mais velho.</p>
@@ -51,7 +54,7 @@
                 <ion-icon name="git-compare-outline" color="primary" aria-hidden="true"></ion-icon>
                 <div>
                   <span class="etiqueta">Vai para o 2º turno</span>
-                  <p class="texto-secundario">Nenhum candidato teve mais de 50% dos votos. Disputam o 2º turno:</p>
+                  <p class="texto-secundario">Nenhum candidato teve mais de 50% dos votos válidos. Disputam o 2º turno:</p>
                   @for (finalista of grupo.segundoTurno ?? []; track finalista.candidatoId) {
                     <p>
                       <strong>{{ finalista.candidato }}</strong>
@@ -62,7 +65,7 @@
                 </div>
               </div>
             } @else if (grupo.candidatos.length) {
-              <p class="texto-secundario">Nenhum voto neste cargo: sem eleito.</p>
+              <p class="texto-secundario">Nenhum voto válido neste cargo: sem eleito.</p>
             }
           }
           @if (grupo.candidatos.length) {

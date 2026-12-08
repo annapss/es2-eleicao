@@ -2,6 +2,8 @@ package br.unirio.eleicao.votacao.persistencia;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
@@ -21,16 +23,25 @@ public class Voto {
     @Column(name = "cargo_id", nullable = false)
     private Long cargoId;
 
-    @Column(name = "candidato_id", nullable = false)
+    @Column(name = "candidato_id")
     private Long candidatoId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private TipoVoto tipo = TipoVoto.NOMINAL;
 
     protected Voto() {
     }
 
     public Voto(Long eleicaoId, Long cargoId, Long candidatoId) {
+        this(eleicaoId, cargoId, candidatoId, TipoVoto.NOMINAL);
+    }
+
+    public Voto(Long eleicaoId, Long cargoId, Long candidatoId, TipoVoto tipo) {
         this.eleicaoId = eleicaoId;
         this.cargoId = cargoId;
         this.candidatoId = candidatoId;
+        this.tipo = tipo;
     }
 
     @PrePersist

@@ -14,6 +14,7 @@ import br.unirio.eleicao.shared.RegraDeNegocioException;
 import br.unirio.eleicao.shared.StatusEleicao;
 import br.unirio.eleicao.votacao.persistencia.ComparecimentoId;
 import br.unirio.eleicao.votacao.persistencia.ComparecimentoRepository;
+import br.unirio.eleicao.votacao.persistencia.TipoVoto;
 import br.unirio.eleicao.votacao.persistencia.Voto;
 import br.unirio.eleicao.votacao.persistencia.VotoPendenteId;
 import br.unirio.eleicao.votacao.persistencia.VotoPendenteRepository;
@@ -63,12 +64,14 @@ public class VotoServico {
     @Transactional
     public void registrar(Long eleicaoId, NovoVoto dados) {
         var usuario = exigirVotacaoPermitida(eleicaoId, dados.cargo());
-        CandidatoDto candidato = candidatos.buscar(dados.candidatoId());
-        if (!candidato.eleicaoId().equals(eleicaoId) || candidato.cargo() != dados.cargo()) {
-            throw new RegraDeNegocioException("Candidato deve pertencer ao cargo e à eleição informados");
+        if (dados.tipo() == TipoVoto.NOMINAL) {
+            CandidatoDto candidato = candidatos.buscar(dados.candidatoId());
+            if (!candidato.eleicaoId().equals(eleicaoId) || candidato.cargo() != dados.cargo()) {
+                throw new RegraDeNegocioException("Candidato deve pertencer ao cargo e à eleição informados");
+            }
         }
         Long cargoId = dados.cargo().getId();
-        if (pendentes.inserirSeAusente(usuario.id(), eleicaoId, cargoId, dados.candidatoId()) == 0) {
+        if (pendentes.inserirSeAusente(usuario.id(), eleicaoId, cargoId, dados.candidatoId(), dados.tipo().name()) == 0) {
             throw new ConflitoException("Voto já registrado para este cargo nesta eleição");
         }
     }
@@ -82,7 +85,7 @@ public class VotoServico {
         if (comparecimentos.inserirSeAusente(usuario.id(), eleicaoId, cargoId) == 0) {
             throw new ConflitoException("Voto já confirmado para este cargo nesta eleição");
         }
-        votos.saveAndFlush(new Voto(eleicaoId, cargoId, pendente.candidatoId()));
+        votos.saveAndFlush(new Voto(eleicaoId, cargoId, pendente.candidatoId(), pendente.tipo()));
         pendentes.delete(pendente);
         pendentes.flush();
     }

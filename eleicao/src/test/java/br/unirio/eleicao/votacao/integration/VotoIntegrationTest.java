@@ -384,6 +384,92 @@ class VotoIntegrationTest {
         registrar(eleicao.id(), "GOVERNADOR", candidatoId).andExpect(status().isConflict());
     }
 
+    @Test
+    void brancosENulosContamParticipacaoMasNaoAlteramVencedorOuVotosValidos() throws Exception {
+        Long id = candidato(eleicao, Cargo.GOVERNADOR, 15, "gov");
+        candidato(eleicao, Cargo.GOVERNADOR, 20, "gov2");
+        eleicao.registrarAbertura(LocalDateTime.now());
+        registrarInvalido("GOVERNADOR", "BRANCO").andExpect(status().isCreated());
+        registrarInvalido("GOVERNADOR", "NULO").andExpect(status().isConflict());
+        mockMvc.perform(get("/api/apuracao/eleicoes/{id}/parcial/resumo", eleicao.id())
+                        .header("Authorization", eleitor))
+                .andExpect(jsonPath("$[0].totalBrancos").value(0));
+        confirmar(eleicao.id(), "GOVERNADOR").andExpect(status().isNoContent());
+        registrar(eleicao.id(), "GOVERNADOR", id).andExpect(status().isConflict());
+        mockMvc.perform(get("/api/votacao/{id}/situacao", eleicao.id()).header("Authorization", eleitor))
+                .andExpect(content().json("{\"GOVERNADOR\":\"CONFIRMADO\"}", JsonCompareMode.STRICT));
+
+        eleitor = criarEleitorParaApuracao("nulo", "98765432100");
+        registrarInvalido("GOVERNADOR", "NULO").andExpect(status().isCreated());
+        confirmar(eleicao.id(), "GOVERNADOR").andExpect(status().isNoContent());
+        registrarInvalido("SENADOR", "NULO").andExpect(status().isCreated());
+        confirmar(eleicao.id(), "SENADOR").andExpect(status().isNoContent());
+
+        eleitor = criarEleitorParaApuracao("nominal", "98765432109");
+        registrar(eleicao.id(), "GOVERNADOR", id).andExpect(status().isCreated());
+        confirmar(eleicao.id(), "GOVERNADOR").andExpect(status().isNoContent());
+        // Simula uma nova requisição, sem as linhas da view carregadas na primeira parcial.
+        entityManager.clear();
+        eleicao = eleicoes.findById(eleicao.id()).orElseThrow();
+        var parcial = get("/api/apuracao/eleicoes/{id}/parcial/resumo", eleicao.id());
+        mockMvc.perform(parcial.header("Authorization", eleitor).param("cargo", "GOVERNADOR"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].totalVotos").value(1))
+                .andExpect(jsonPath("$[0].totalBrancos").value(1))
+                .andExpect(jsonPath("$[0].totalNulos").value(1));
+        String tokenCandidato = ApoioTeste.bearer(mockMvc, "gov", "senha-teste");
+        mockMvc.perform(get("/api/apuracao/eleicoes/{id}/parcial/resumo", eleicao.id())
+                        .header("Authorization", tokenCandidato))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].cargo").value("GOVERNADOR"));
+        mockMvc.perform(get("/api/apuracao/eleicoes/{id}/parcial/resumo", eleicao.id())
+                        .header("Authorization", tokenCandidato).param("cargo", "SENADOR"))
+                .andExpect(status().isForbidden());
+        assertEquals(4L, comparecimentos.count());
+        assertEquals(0L, pendentes.count());
+
+        eleicao.registrarEncerramento(LocalDateTime.now());
+        mockMvc.perform(get("/api/apuracao/eleicoes/{id}/resultado", eleicao.id()).header("Authorization", eleitor))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cargos[2].situacao").value("SEM_VOTOS"))
+                .andExpect(jsonPath("$.cargos[2].totalNulos").value(1))
+                .andExpect(jsonPath("$.cargos[3].situacao").value("ELEITO"))
+                .andExpect(jsonPath("$.cargos[3].eleito.candidatoId").value(id.intValue()))
+                .andExpect(jsonPath("$.cargos[3].totalVotos").value(1))
+                .andExpect(jsonPath("$.cargos[3].totalBrancos").value(1))
+                .andExpect(jsonPath("$.cargos[3].totalNulos").value(1));
+    }
+
+    @Test
+    void rejeitaCandidatoInformadoParaBrancoOuNulo() throws Exception {
+        Long id = candidato(eleicao, Cargo.GOVERNADOR, 15, "gov");
+        eleicao.registrarAbertura(LocalDateTime.now());
+        for (String tipo : new String[]{"BRANCO", "NULO"}) {
+            mockMvc.perform(post("/api/votacao/{id}/votos", eleicao.id())
+                            .header("Authorization", eleitor).contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"cargo":"GOVERNADOR","tipo":"%s","candidatoId":%d}
+                                    """.formatted(tipo, id)))
+                    .andExpect(status().isBadRequest());
+        }
+        assertEquals(0L, pendentes.count());
+    }
+
+    private String criarEleitorParaApuracao(String login, String cpf) throws Exception {
+        Long id = autenticacao.criarConta(login, "senha-teste", Perfil.ELEITOR);
+        eleitores.save(new Eleitor(id, login, cpf, login, LocalDate.of(2000, 1, 1)));
+        return ApoioTeste.bearer(mockMvc, login, "senha-teste");
+    }
+
+    private ResultActions registrarInvalido(String cargo, String tipo) throws Exception {
+        return mockMvc.perform(post("/api/votacao/{id}/votos", eleicao.id())
+                .header("Authorization", eleitor).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"cargo":"%s","tipo":"%s"}
+                        """.formatted(cargo, tipo)));
+    }
+
     private Long prepararPendente() throws Exception {
         Long id = candidato(eleicao, Cargo.GOVERNADOR, 15, "gov");
         eleicao.registrarAbertura(LocalDateTime.now());

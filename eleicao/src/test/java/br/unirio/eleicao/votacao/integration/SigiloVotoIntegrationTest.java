@@ -79,11 +79,11 @@ class SigiloVotoIntegrationTest {
 
     @Test
     void tabelasDeVotoEComparecimentoNaoPossuemVinculoDeIdentidade() {
-        assertEquals(Set.of("id", "eleicao_id", "cargo_id", "candidato_id"), colunas("voto"));
+        assertEquals(Set.of("id", "eleicao_id", "cargo_id", "candidato_id", "tipo"), colunas("voto"));
         assertEquals(Set.of("eleitor_id", "eleicao_id", "cargo_id", "votou_em"), colunas("comparecimento"));
         var referenciasVoto = jdbc.query("PRAGMA foreign_key_list(voto)",
                 (rs, linha) -> rs.getString("table"));
-        assertTrue(referenciasVoto.stream().allMatch("candidato"::equals));
+        assertEquals(Set.of("candidato", "eleicao", "cargo"), new HashSet<>(referenciasVoto));
         var referenciasComparecimento = jdbc.query("PRAGMA foreign_key_list(comparecimento)",
                 (rs, linha) -> rs.getString("table"));
         assertFalse(referenciasComparecimento.contains("voto"));
