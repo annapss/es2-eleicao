@@ -3,16 +3,8 @@
   font-size: 0.9rem;
 }
 
-fieldset {
-  margin: 0 0 8px;
-  padding: 0;
-  border: 0;
-}
-
-legend {
-  margin-bottom: 10px;
-  font-family: var(--fonte-negra);
-  font-size: 1rem;
+.campo {
+  margin-bottom: 14px;
 }
 
 .horarios {
@@ -25,11 +17,6 @@ legend {
   margin: -6px 0 14px;
   font-size: 0.85rem;
   color: var(--vermelho);
-}
-
-fieldset + fieldset {
-  padding-top: 14px;
-  border-top: 1px solid var(--linha);
 }
 
 ion-button[type="submit"] {

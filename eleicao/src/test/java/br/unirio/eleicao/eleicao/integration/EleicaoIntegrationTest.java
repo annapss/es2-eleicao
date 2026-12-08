@@ -85,26 +85,6 @@ class EleicaoIntegrationTest {
     }
 
     @Test
-    void cadastraPrimeiroESegundoTurnoJuntos() throws Exception {
-        criarDoisTurnos("2099-10-04", "2099-10-25")
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].turno").value(1))
-                .andExpect(jsonPath("$[0].data").value("2099-10-04"))
-                .andExpect(jsonPath("$[1].turno").value(2))
-                .andExpect(jsonPath("$[1].data").value("2099-10-25"))
-                .andExpect(jsonPath("$[1].status").value("AGENDADA"));
-
-        entityManager.flush();
-    }
-
-    @Test
-    void segundoTurnoNaMesmaDataDoPrimeiroRetorna422() throws Exception {
-        criarDoisTurnos("2099-10-04", "2099-10-04").andExpect(status().isUnprocessableContent());
-        criarDoisTurnos("2099-10-04", "2099-10-01").andExpect(status().isUnprocessableContent());
-    }
-
-    @Test
     void segundoTurnoSemPrimeiroTurnoAnteriorRetorna422() throws Exception {
         criar(ELEICAO, chefe).andExpect(status().isCreated());
 
@@ -118,16 +98,20 @@ class EleicaoIntegrationTest {
 
     @Test
     void dataJaOcupadaPorEleicaoDeOutroTurnoRetorna409() throws Exception {
-        criarDoisTurnos("2099-10-04", "2099-10-25").andExpect(status().isCreated());
+        criar(ELEICAO, chefe).andExpect(status().isCreated());
 
-        criarDoisTurnos("2099-10-25", "2099-11-15")
+        criar("""
+                {"data":"2099-10-04","turno":2,"horaAbertura":"08:00","horaEncerramento":"17:00"}
+                """, chefe)
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.mensagem").value("Já existe eleição marcada para 25/10/2099 (data do 1º turno)"));
+                .andExpect(jsonPath("$.mensagem").value("Já existe eleição marcada para 04/10/2099 (data do 2º turno)"));
     }
 
     @Test
     void dataNoPassadoRetorna422() throws Exception {
-        criarDoisTurnos("2000-10-04", "2099-10-25")
+        criar("""
+                {"data":"2000-10-04","turno":1,"horaAbertura":"08:00","horaEncerramento":"17:00"}
+                """, chefe)
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.mensagem").value("A data do 1º turno não pode estar no passado"));
     }
@@ -240,17 +224,6 @@ class EleicaoIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.read(resposta, "$.id");
-    }
-
-    private ResultActions criarDoisTurnos(String dataPrimeiro, String dataSegundo) throws Exception {
-        String corpo = """
-                {"primeiroTurno":{"data":"%s","horaAbertura":"08:00","horaEncerramento":"17:00"},
-                 "segundoTurno":{"data":"%s","horaAbertura":"08:00","horaEncerramento":"17:00"}}
-                """.formatted(dataPrimeiro, dataSegundo);
-        return mockMvc.perform(post("/api/eleicoes/dois-turnos")
-                .header("Authorization", chefe)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(corpo));
     }
 
     private ResultActions criar(String corpo, String token) throws Exception {

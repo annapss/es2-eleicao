@@ -6,71 +6,35 @@
   </ion-refresher>
 
   <div class="conteudo-estreito">
-    <form class="cartao" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
-      <h2>{{ editandoId() ? 'Editar partido' : 'Cadastrar partido' }}</h2>
-
-      @if (erro(); as e) {
-        <div class="aviso-erro" role="alert">
-          <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
-          <span>{{ e.mensagem }}</span>
-        </div>
-      }
-
-      <ion-input
-        class="campo"
-        formControlName="sigla"
-        label="Sigla"
-        labelPlacement="stacked"
-        fill="outline"
-        maxlength="20"
-        autocapitalize="characters"
-        [class.ion-invalid]="campoInvalido('sigla')"
-        [class.ion-touched]="campoInvalido('sigla')"
-        errorText="Informe a sigla do partido."
-      ></ion-input>
-
-      <ion-input
-        class="campo"
-        formControlName="nome"
-        label="Nome"
-        labelPlacement="stacked"
-        fill="outline"
-        maxlength="100"
-        [class.ion-invalid]="campoInvalido('nome')"
-        [class.ion-touched]="campoInvalido('nome')"
-        errorText="Informe o nome do partido."
-      ></ion-input>
-
-      <ion-button type="submit" expand="block" [disabled]="enviando()">
-        @if (enviando()) {
-          <app-carregando [compacto]="true" />
-        } @else {
-          <ion-icon slot="start" name="add-outline"></ion-icon>
-          {{ editandoId() ? 'Salvar alterações' : 'Cadastrar partido' }}
-        }
-      </ion-button>
-      @if (editandoId()) {
-        <ion-button type="button" expand="block" fill="clear" (click)="cancelarEdicao()">
-          Cancelar edição
-        </ion-button>
-      }
-    </form>
+    <ion-searchbar
+      class="busca"
+      placeholder="Buscar por sigla ou nome"
+      [value]="busca()"
+      [debounce]="200"
+      (ionInput)="buscar($event)"
+    ></ion-searchbar>
 
     @if (carregando()) {
       <app-carregando texto="Buscando partidos..." />
-    } @else if (erro() && partidos().length === 0) {
-      <app-mensagem-erro [mensagem]="erro()!.mensagem" (tentarNovamente)="carregar()" />
+    } @else if (erro(); as e) {
+      <app-mensagem-erro [mensagem]="e.mensagem" (tentarNovamente)="carregar()" />
     } @else {
-      <h2 class="titulo-lista">Partidos cadastrados</h2>
-      @for (partido of partidos(); track partido.id) {
+      <p class="texto-secundario contagem">
+        {{ filtrados().length }} de {{ partidos().length }} partido(s)
+      </p>
+      @for (partido of filtrados(); track partido.id) {
         <article class="cartao partido">
           <span class="sigla">{{ partido.sigla }}</span>
           <div class="dados-partido">
-            <h3>{{ partido.nome }}</h3>
+            <h2>{{ partido.nome }}</h2>
             <p class="texto-secundario">Partido nº {{ partido.id }}</p>
           </div>
           <div class="acoes">
-            <ion-button fill="outline" [disabled]="enviando()" (click)="editar(partido)">
+            <ion-button
+              fill="outline"
+              [routerLink]="['/chefe/partidos', partido.id, 'editar']"
+              routerDirection="forward"
+            >
               <ion-icon slot="start" name="create-outline"></ion-icon>
               Editar
             </ion-button>
@@ -86,12 +50,35 @@
           </div>
         </article>
       } @empty {
-        <app-lista-vazia
-          titulo="Nenhum partido cadastrado"
-          texto="Use o formulário acima para cadastrar o primeiro partido."
-          icone="flag-outline"
-        />
+        @if (partidos().length === 0) {
+          <app-lista-vazia
+            titulo="Nenhum partido cadastrado"
+            texto="Cadastre um partido para associá-lo aos candidatos."
+            icone="flag-outline"
+          >
+            <ion-button routerLink="/chefe/partidos/novo" routerDirection="forward">
+              <ion-icon slot="start" name="add-outline"></ion-icon>
+              Cadastrar partido
+            </ion-button>
+          </app-lista-vazia>
+        } @else {
+          <app-lista-vazia
+            titulo="Nenhum partido encontrado"
+            texto="Nenhum partido corresponde à busca."
+            icone="search-outline"
+          />
+        }
       }
     }
   </div>
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button
+      routerLink="/chefe/partidos/novo"
+      routerDirection="forward"
+      aria-label="Cadastrar partido"
+    >
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
 </ion-content>

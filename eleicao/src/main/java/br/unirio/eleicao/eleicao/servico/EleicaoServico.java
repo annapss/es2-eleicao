@@ -47,25 +47,6 @@ public class EleicaoServico {
         return paraDto(repositorio.save(eleicao));
     }
 
-    /**
-     * Cadastra o 1º e o 2º turno juntos. Se qualquer um falhar, nenhum é salvo (mesma transação).
-     */
-    @Transactional
-    public List<EleicaoDto> criarDoisTurnos(NovaEleicaoDoisTurnos dados) {
-        DadosTurno primeiro = dados.primeiroTurno();
-        DadosTurno segundo = dados.segundoTurno();
-        exigirDataFutura(primeiro.data(), 1);
-        exigirDataFutura(segundo.data(), 2);
-        if (!segundo.data().isAfter(primeiro.data())) {
-            throw new RegraDeNegocioException("A data do 2º turno deve ser posterior à do 1º turno");
-        }
-        EleicaoDto eleicaoPrimeiro = criar(new NovaEleicao(primeiro.data(), 1,
-                primeiro.horaAbertura(), primeiro.horaEncerramento()));
-        EleicaoDto eleicaoSegundo = criar(new NovaEleicao(segundo.data(), 2,
-                segundo.horaAbertura(), segundo.horaEncerramento()));
-        return List.of(eleicaoPrimeiro, eleicaoSegundo);
-    }
-
     @Transactional
     public EleicaoDto buscar(Long id) {
         return paraDto(carregar(id));

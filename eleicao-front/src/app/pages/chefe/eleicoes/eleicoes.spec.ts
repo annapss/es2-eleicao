@@ -11,7 +11,6 @@ import {
   dataOcupadaValidator,
   encerramentoPosteriorValidator,
   hoje,
-  segundoTurnoPosteriorValidator,
 } from './validadores';
 
 describe('encerramentoPosteriorValidator', () => {
@@ -33,28 +32,6 @@ describe('encerramentoPosteriorValidator', () => {
 
   it('não acusa erro enquanto um horário está vazio (o required cuida disso)', () => {
     expect(grupo('', '08:00').hasError('encerramentoAntes')).toBe(false);
-  });
-});
-
-describe('segundoTurnoPosteriorValidator', () => {
-  /** Monta o formulário como na tela e devolve o campo de data do 2º turno. */
-  function dataSegundo(dataPrimeiro: string, data: string): FormControl {
-    const controle = new FormControl(data, segundoTurnoPosteriorValidator);
-    new FormGroup({
-      primeiroTurno: new FormGroup({ data: new FormControl(dataPrimeiro) }),
-      segundoTurno: new FormGroup({ data: controle }),
-    });
-    controle.updateValueAndValidity();
-    return controle;
-  }
-
-  it('aceita 2º turno com data posterior ao 1º', () => {
-    expect(dataSegundo('2099-10-04', '2099-10-25').hasError('segundoTurnoAntes')).toBe(false);
-  });
-
-  it('rejeita 2º turno na mesma data ou antes do 1º', () => {
-    expect(dataSegundo('2099-10-04', '2099-10-04').hasError('segundoTurnoAntes')).toBe(true);
-    expect(dataSegundo('2099-10-04', '2099-10-01').hasError('segundoTurnoAntes')).toBe(true);
   });
 });
 
@@ -115,18 +92,6 @@ describe('EleicaoService', () => {
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(dados);
     req.flush({ id: 1, ...dados, status: 'AGENDADA' });
-  });
-
-  it('criarDoisTurnos faz POST em /eleicoes/dois-turnos com os dois turnos', () => {
-    const dados = {
-      primeiroTurno: { data: '2026-10-04', horaAbertura: '08:00', horaEncerramento: '17:00' },
-      segundoTurno: { data: '2026-10-25', horaAbertura: '08:00', horaEncerramento: '17:00' },
-    };
-    service.criarDoisTurnos(dados).subscribe();
-    const req = http.expectOne(`${environment.apiUrl}/eleicoes/dois-turnos`);
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual(dados);
-    req.flush([]);
   });
 
   it('abrir faz POST em /eleicoes/{id}/abertura', () => {
