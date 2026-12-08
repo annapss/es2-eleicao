@@ -1,4 +1,4 @@
-<app-cabecalho [titulo]="titulo" />
+<app-cabecalho [titulo]="titulo" [voltarPara]="final ? '/resultados' : undefined" />
 
 <ion-content class="ion-padding">
   <ion-refresher slot="fixed" (ionRefresh)="atualizar($event)">

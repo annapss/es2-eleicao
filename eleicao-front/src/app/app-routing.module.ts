@@ -124,6 +124,12 @@ const routes: Routes = [
     ],
   },
   {
+    // Lista das eleições encerradas, com filtro por data; cada uma abre o resultado abaixo.
+    path: 'resultados',
+    canActivate: [perfilGuard('CHEFE_SECAO', 'ELEITOR', 'CANDIDATO')],
+    loadComponent: () => import('./pages/resultados/resultados.page').then((m) => m.ResultadosPage),
+  },
+  {
     // FE-27 e FE-28: resultado final, aberto aos três perfis (o eleitor também usa /eleitor/resultado).
     path: 'resultado',
     canActivate: [perfilGuard('CHEFE_SECAO', 'ELEITOR', 'CANDIDATO')],

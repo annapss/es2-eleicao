@@ -52,6 +52,11 @@ function porDataETurno(a: Eleicao, b: Eleicao): number {
   return a.data.localeCompare(b.data) || a.turno - b.turno;
 }
 
+/** Mais recente primeiro: data decrescente e, na mesma data, 2º turno antes do 1º. */
+export function ordenarMaisRecentes(eleicoes: readonly Eleicao[]): Eleicao[] {
+  return [...eleicoes].sort((a, b) => porDataETurno(b, a));
+}
+
 export function selecionarEleicaoAtual(eleicoes: readonly Eleicao[]): Eleicao | null {
   const abertas = eleicoes.filter((eleicao) => eleicao.status === 'ABERTA').sort(porDataETurno);
   if (abertas.length > 0) return abertas[0];

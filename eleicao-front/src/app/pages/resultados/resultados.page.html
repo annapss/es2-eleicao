@@ -1,0 +1,68 @@
+<app-cabecalho titulo="Resultados" />
+
+<ion-content class="ion-padding">
+  <ion-refresher slot="fixed" (ionRefresh)="recarregar($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="conteudo-estreito">
+    @if (carregando()) {
+      <app-carregando texto="Buscando resultados..." />
+    } @else if (erro(); as e) {
+      <app-mensagem-erro [mensagem]="e.mensagem" (tentarNovamente)="carregar()" />
+    } @else if (eleicoes().length === 0) {
+      <app-lista-vazia
+        titulo="Nenhum resultado disponível"
+        texto="O resultado fica disponível após o encerramento da eleição."
+        icone="trophy-outline"
+      />
+    } @else {
+      <div class="filtro">
+        <ion-input
+          class="campo"
+          type="date"
+          label="Data da eleição"
+          labelPlacement="stacked"
+          fill="outline"
+          [value]="data()"
+          (ionInput)="filtrarPorData($event)"
+        ></ion-input>
+        @if (data()) {
+          <ion-button fill="clear" (click)="limparData()">Limpar</ion-button>
+        }
+      </div>
+
+      <p class="texto-secundario contagem">
+        {{ filtradas().length }} de {{ eleicoes().length }} eleição(ões) encerrada(s)
+      </p>
+
+      @for (eleicao of filtradas(); track eleicao.id) {
+        <article class="cartao eleicao">
+          <a class="resumo" routerLink="/resultado" [queryParams]="{ eleicaoId: eleicao.id }" routerDirection="forward">
+            <header>
+              <app-status-eleicao [status]="eleicao.status" />
+              <span class="turno">{{ eleicao.turno }}º turno</span>
+            </header>
+
+            <div class="linha">
+              <div>
+                <h2>{{ eleicao.data | dataBr }}</h2>
+                <p class="texto-secundario horario">
+                  <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                  {{ eleicao.horaAbertura }} às {{ eleicao.horaEncerramento }}
+                </p>
+              </div>
+              <ion-icon class="seta" name="chevron-forward" aria-hidden="true"></ion-icon>
+            </div>
+          </a>
+        </article>
+      } @empty {
+        <app-lista-vazia
+          titulo="Nenhuma eleição encerrada nesta data"
+          texto="Escolha outra data ou limpe o filtro."
+          icone="search-outline"
+        />
+      }
+    }
+  </div>
+</ion-content>

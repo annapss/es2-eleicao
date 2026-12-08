@@ -25,7 +25,7 @@ export const ITENS_MENU: ItemMenu[] = [
   { titulo: 'Acompanhamento', rota: '/chefe/acompanhamento', icone: 'stats-chart-outline', perfis: ['CHEFE_SECAO'] },
   {
     titulo: 'Resultado',
-    rota: '/resultado',
+    rota: '/resultados',
     icone: 'trophy-outline',
     perfis: ['CHEFE_SECAO', 'CANDIDATO'],
   },
@@ -38,7 +38,7 @@ export const ITENS_MENU: ItemMenu[] = [
   { titulo: 'Início', rota: '/eleitor/home', icone: 'home-outline', perfis: ['ELEITOR'] },
   { titulo: 'Votação', rota: '/eleitor/votacao', icone: 'list-outline', perfis: ['ELEITOR'] },
   { titulo: 'Acompanhamento', rota: '/eleitor/acompanhamento', icone: 'stats-chart-outline', perfis: ['ELEITOR'] },
-  { titulo: 'Resultado', rota: '/eleitor/resultado', icone: 'trophy-outline', perfis: ['ELEITOR'] },
+  { titulo: 'Resultado', rota: '/resultados', icone: 'trophy-outline', perfis: ['ELEITOR'] },
   { titulo: 'Início', rota: '/candidato/home', icone: 'home-outline', perfis: ['CANDIDATO'] },
   {
     titulo: 'Acompanhamento',

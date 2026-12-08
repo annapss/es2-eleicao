@@ -1,14 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
 import { finalize } from 'rxjs';
 
-import { Eleicao } from '../../../models/eleicao';
+import { Eleicao, ordenarMaisRecentes } from '../../../models/eleicao';
 import { ErroApi } from '../../../models/erro-api';
 import { EleicaoService } from '../../../services/eleicao.service';
-
-/** Mais recente primeiro: data decrescente e, na mesma data, 2º turno antes do 1º. */
-function ordenar(eleicoes: Eleicao[]): Eleicao[] {
-  return [...eleicoes].sort((a, b) => b.data.localeCompare(a.data) || b.turno - a.turno);
-}
 
 /**
  * Lista de eleições do Chefe da Seção.
@@ -53,7 +48,7 @@ export class EleicoesPage {
         }),
       )
       .subscribe({
-        next: (lista) => this.eleicoes.set(ordenar(lista)),
+        next: (lista) => this.eleicoes.set(ordenarMaisRecentes(lista)),
         error: (erro: ErroApi) => {
           this.eleicoes.set([]);
           this.erro.set(erro);
