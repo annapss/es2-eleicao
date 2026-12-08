@@ -6,6 +6,7 @@ import br.unirio.eleicao.apuracao.servico.ApuracaoServico;
 import br.unirio.eleicao.apuracao.servico.LinhaApuracao;
 import br.unirio.eleicao.apuracao.servico.ResultadoCargo;
 import br.unirio.eleicao.apuracao.servico.ResultadoFinal;
+import br.unirio.eleicao.apuracao.servico.SituacaoCargo;
 import br.unirio.eleicao.auth.service.AutenticacaoServico;
 import br.unirio.eleicao.auth.service.UsuarioAutenticado;
 import br.unirio.eleicao.candidato.servico.CandidatoDto;
@@ -160,6 +161,7 @@ class ApuracaoServicoTest {
 
     @Test
     void resultadoAgrupaPorCargoNaOrdemOficial() {
+        encerrada(1);
         ApuracaoCandidato senador = linha(2L, Cargo.SENADOR, 151, "Bia", "PXYZ", 4);
         ApuracaoCandidato governador1 = linha(1L, Cargo.GOVERNADOR, 15, "Ana", "PTST", 3);
         ApuracaoCandidato governador2 = linha(3L, Cargo.GOVERNADOR, 25, "Caio", "PXYZ", 1);
@@ -181,6 +183,7 @@ class ApuracaoServicoTest {
 
     @Test
     void resultadoNaoDependeDoPerfil() {
+        encerrada(1);
         when(apuracao.listar(7L, null)).thenReturn(List.of());
 
         servico.resultado(7L);
@@ -201,6 +204,7 @@ class ApuracaoServicoTest {
 
     @Test
     void maisVotadoSemEmpate() {
+        encerrada(1);
         ApuracaoCandidato ana = linha(1L, Cargo.GOVERNADOR, 15, "Ana", "PTST", 3);
         ApuracaoCandidato caio = linha(3L, Cargo.GOVERNADOR, 25, "Caio", "PXYZ", 1);
         when(apuracao.listar(7L, null)).thenReturn(List.of(ana, caio));
@@ -213,6 +217,7 @@ class ApuracaoServicoTest {
 
     @Test
     void empateVenceOCandidatoMaisVelho() {
+        encerrada(2);
         ApuracaoCandidato ana = nascido(linha(1L, Cargo.GOVERNADOR, 15, "Ana", "PTST", 2), 1980);
         ApuracaoCandidato caio = nascido(linha(3L, Cargo.GOVERNADOR, 25, "Caio", "PXYZ", 2), 1960);
         ApuracaoCandidato bia = linha(4L, Cargo.GOVERNADOR, 30, "Bia", "PXYZ", 1);
@@ -226,6 +231,7 @@ class ApuracaoServicoTest {
 
     @Test
     void empateComMesmaDataDeNascimentoVenceOMenorNumero() {
+        encerrada(2);
         ApuracaoCandidato ana = nascido(linha(1L, Cargo.GOVERNADOR, 45, "Ana", "PTST", 2), 1970);
         ApuracaoCandidato caio = nascido(linha(3L, Cargo.GOVERNADOR, 25, "Caio", "PXYZ", 2), 1970);
         when(apuracao.listar(7L, null)).thenReturn(List.of(ana, caio));
@@ -238,6 +244,7 @@ class ApuracaoServicoTest {
 
     @Test
     void cargoSemVotosOuSemCandidatosNaoTemMaisVotado() {
+        encerrada(1);
         ApuracaoCandidato ana = linha(1L, Cargo.GOVERNADOR, 15, "Ana", "PTST", 0);
         ApuracaoCandidato caio = linha(3L, Cargo.GOVERNADOR, 25, "Caio", "PXYZ", 0);
         when(apuracao.listar(7L, null)).thenReturn(List.of(ana, caio));
@@ -246,7 +253,9 @@ class ApuracaoServicoTest {
 
         assertNull(resultado.cargos().get(3).maisVotado());
         assertFalse(resultado.cargos().get(3).desempatePorIdade());
+        assertEquals(SituacaoCargo.SEM_VOTOS, resultado.cargos().get(3).situacao());
         assertNull(resultado.cargos().get(0).maisVotado());
+        assertEquals(SituacaoCargo.SEM_VOTOS, resultado.cargos().get(0).situacao());
     }
 
     private ApuracaoCandidato nascido(ApuracaoCandidato linha, int ano) {
@@ -272,6 +281,75 @@ class ApuracaoServicoTest {
         when(candidatos.buscarPorUsuario(1L, 8L)).thenReturn(Optional.empty());
 
         assertEquals(List.of(eleicaoDto(7L)), servico.eleicoes());
+    }
+
+    @Test
+    void primeiroTurnoComMaisDeMetadeDosVotosElege() {
+        encerrada(1);
+        ApuracaoCandidato ana = linha(1L, Cargo.GOVERNADOR, 15, "Ana", "PTST", 3);
+        ApuracaoCandidato caio = linha(3L, Cargo.GOVERNADOR, 25, "Caio", "PXYZ", 2);
+        when(apuracao.listar(7L, null)).thenReturn(List.of(ana, caio));
+
+        ResultadoFinal resultado = servico.resultado(7L);
+        ResultadoCargo governador = resultado.cargos().get(3);
+
+        assertEquals(1, resultado.turno());
+        assertEquals(SituacaoCargo.ELEITO, governador.situacao());
+        assertEquals(5, governador.totalVotos());
+        assertEquals(1L, governador.eleito().candidatoId());
+        assertTrue(governador.segundoTurno().isEmpty());
+    }
+
+    @Test
+    void primeiroTurnoComExatamenteMetadeVaiParaOSegundoTurno() {
+        encerrada(1);
+        ApuracaoCandidato ana = nascido(linha(1L, Cargo.PRESIDENTE, 15, "Ana", "PTST", 2), 1980);
+        ApuracaoCandidato caio = nascido(linha(3L, Cargo.PRESIDENTE, 25, "Caio", "PXYZ", 2), 1970);
+        when(apuracao.listar(7L, null)).thenReturn(List.of(ana, caio));
+
+        ResultadoCargo presidente = servico.resultado(7L).cargos().get(4);
+
+        assertEquals(SituacaoCargo.SEGUNDO_TURNO, presidente.situacao());
+        assertNull(presidente.eleito());
+        assertEquals(List.of(3L, 1L), presidente.segundoTurno().stream().map(LinhaApuracao::candidatoId).toList());
+    }
+
+    @Test
+    void segundoTurnoLevaOsDoisMaisVotadosComEmpateNaSegundaVagaPelaIdade() {
+        encerrada(1);
+        ApuracaoCandidato ana = linha(1L, Cargo.SENADOR, 15, "Ana", "PTST", 4);
+        ApuracaoCandidato bia = nascido(linha(2L, Cargo.SENADOR, 20, "Bia", "PXYZ", 2), 1990);
+        ApuracaoCandidato caio = nascido(linha(3L, Cargo.SENADOR, 25, "Caio", "PXYZ", 2), 1960);
+        ApuracaoCandidato davi = linha(4L, Cargo.SENADOR, 30, "Davi", "PQRS", 1);
+        when(apuracao.listar(7L, null)).thenReturn(List.of(ana, bia, caio, davi));
+
+        ResultadoCargo senador = servico.resultado(7L).cargos().get(2);
+
+        // Ana tem 4 de 9 votos (menos de 50%): vai ao 2º turno com Caio, que empata com Bia e é mais velho.
+        assertEquals(SituacaoCargo.SEGUNDO_TURNO, senador.situacao());
+        assertEquals(List.of(1L, 3L), senador.segundoTurno().stream().map(LinhaApuracao::candidatoId).toList());
+        assertFalse(senador.desempatePorIdade());
+    }
+
+    @Test
+    void segundoTurnoElegeOMaisVotadoMesmoSemMaioriaAbsoluta() {
+        encerrada(2);
+        ApuracaoCandidato ana = linha(1L, Cargo.GOVERNADOR, 15, "Ana", "PTST", 2);
+        ApuracaoCandidato caio = linha(3L, Cargo.GOVERNADOR, 25, "Caio", "PXYZ", 1);
+        ApuracaoCandidato bia = linha(4L, Cargo.GOVERNADOR, 30, "Bia", "PXYZ", 1);
+        when(apuracao.listar(7L, null)).thenReturn(List.of(ana, caio, bia));
+
+        ResultadoFinal resultado = servico.resultado(7L);
+        ResultadoCargo governador = resultado.cargos().get(3);
+
+        assertEquals(2, resultado.turno());
+        assertEquals(SituacaoCargo.ELEITO, governador.situacao());
+        assertEquals(1L, governador.eleito().candidatoId());
+    }
+
+    private void encerrada(int turno) {
+        when(eleicao.buscar(7L)).thenReturn(new EleicaoDto(7L, LocalDate.of(2099, 10, 4), turno,
+                LocalTime.of(8, 0), LocalTime.of(17, 0), StatusEleicao.ENCERRADA));
     }
 
     private EleicaoDto eleicaoDto(Long id) {

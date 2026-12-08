@@ -384,7 +384,48 @@ class ApuracaoIntegrationTest {
         resultado(eleicao.id(), eleitor).andExpect(status().isOk())
                 .andExpect(jsonPath("$.cargos[4].maisVotado.candidatoId").value(velho))
                 .andExpect(jsonPath("$.cargos[4].desempatePorIdade").value(true))
-                .andExpect(jsonPath("$.cargos[4].candidatos", hasSize(2)));
+                .andExpect(jsonPath("$.cargos[4].candidatos", hasSize(2)))
+                // 1º turno com 50% para cada um: ninguém tem maioria absoluta
+                .andExpect(jsonPath("$.cargos[4].situacao").value("SEGUNDO_TURNO"))
+                .andExpect(jsonPath("$.cargos[4].eleito").value(nullValue()))
+                .andExpect(jsonPath("$.cargos[4].segundoTurno[0].candidatoId").value(velho))
+                .andExpect(jsonPath("$.cargos[4].segundoTurno[1].candidatoId").value(jovem));
+    }
+
+    @Test
+    void primeiroTurnoComMaioriaAbsolutaElegeNoPrimeiroTurno() throws Exception {
+        Long gov1 = candidato(eleicao, Cargo.GOVERNADOR, 15, "gov1");
+        Long gov2 = candidato(eleicao, Cargo.GOVERNADOR, 25, "gov2");
+        eleicao.registrarAbertura(LocalDateTime.now());
+        votar(eleicao, Cargo.GOVERNADOR, gov1, 3);
+        votar(eleicao, Cargo.GOVERNADOR, gov2, 2);
+        eleicao.registrarEncerramento(LocalDateTime.now());
+
+        resultado(eleicao.id(), eleitor).andExpect(status().isOk())
+                .andExpect(jsonPath("$.turno").value(1))
+                .andExpect(jsonPath("$.cargos[3].situacao").value("ELEITO"))
+                .andExpect(jsonPath("$.cargos[3].totalVotos").value(5))
+                .andExpect(jsonPath("$.cargos[3].eleito.candidatoId").value(gov1))
+                .andExpect(jsonPath("$.cargos[3].segundoTurno", hasSize(0)))
+                .andExpect(jsonPath("$.cargos[0].situacao").value("SEM_VOTOS"));
+    }
+
+    @Test
+    void segundoTurnoElegeOMaisVotado() throws Exception {
+        Eleicao segundo = criarEleicao(2);
+        Long gov1 = candidato(segundo, Cargo.GOVERNADOR, 15, "gov1");
+        Long gov2 = candidato(segundo, Cargo.GOVERNADOR, 25, "gov2");
+        Long gov3 = candidato(segundo, Cargo.GOVERNADOR, 35, "gov3");
+        segundo.registrarAbertura(LocalDateTime.now());
+        votar(segundo, Cargo.GOVERNADOR, gov1, 2);
+        votar(segundo, Cargo.GOVERNADOR, gov2, 1);
+        votar(segundo, Cargo.GOVERNADOR, gov3, 1);
+        segundo.registrarEncerramento(LocalDateTime.now());
+
+        resultado(segundo.id(), eleitor).andExpect(status().isOk())
+                .andExpect(jsonPath("$.turno").value(2))
+                .andExpect(jsonPath("$.cargos[3].situacao").value("ELEITO"))
+                .andExpect(jsonPath("$.cargos[3].eleito.candidatoId").value(gov1));
     }
 
     private ResultActions resultado(Long eleicaoId, String token) throws Exception {

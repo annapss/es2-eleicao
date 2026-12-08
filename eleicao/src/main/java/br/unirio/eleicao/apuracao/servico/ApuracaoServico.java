@@ -59,6 +59,7 @@ public class ApuracaoServico {
     @Transactional
     public ResultadoFinal resultado(Long eleicaoId) {
         eleicao.exigirStatus(eleicaoId, StatusEleicao.ENCERRADA);
+        int turno = eleicao.buscar(eleicaoId).turno();
         Map<Cargo, List<ApuracaoCandidato>> porCargo = new EnumMap<>(Cargo.class);
         for (Cargo cargo : Cargo.values()) {
             porCargo.put(cargo, new ArrayList<>());
@@ -67,25 +68,46 @@ public class ApuracaoServico {
             porCargo.get(linha.cargo()).add(linha);
         }
         List<ResultadoCargo> cargos = porCargo.entrySet().stream()
-                .map(item -> resultadoDoCargo(item.getKey(), item.getValue()))
+                .map(item -> resultadoDoCargo(item.getKey(), item.getValue(), turno))
                 .toList();
-        return new ResultadoFinal(eleicaoId, cargos);
+        return new ResultadoFinal(eleicaoId, turno, cargos);
     }
 
-    private ResultadoCargo resultadoDoCargo(Cargo cargo, List<ApuracaoCandidato> linhas) {
+    /**
+     * Ordem de classificação: mais votos primeiro; em empate de votos, o mais velho;
+     * se nasceram no mesmo dia, o de menor número.
+     */
+    private static final Comparator<ApuracaoCandidato> CLASSIFICACAO =
+            Comparator.comparingLong(ApuracaoCandidato::totalVotos).reversed()
+                    .thenComparing(ApuracaoCandidato::dataNascimento,
+                            Comparator.nullsLast(Comparator.naturalOrder()))
+                    .thenComparingInt(ApuracaoCandidato::numero);
+
+    /**
+     * No 1º turno, só é eleito quem tem mais de 50% dos votos do cargo; sem isso, os dois
+     * primeiros colocados vão para o 2º turno (que o Chefe da Seção cadastra). No 2º turno,
+     * é eleito o mais votado. Vale para todos os cargos.
+     */
+    private ResultadoCargo resultadoDoCargo(Cargo cargo, List<ApuracaoCandidato> linhas, int turno) {
         List<LinhaApuracao> candidatos = linhas.stream().map(this::paraDto).toList();
-        long maiorVotacao = linhas.stream().mapToLong(ApuracaoCandidato::totalVotos).max().orElse(0);
-        if (maiorVotacao == 0) {
-            return new ResultadoCargo(cargo, null, false, candidatos);
+        long totalVotos = linhas.stream().mapToLong(ApuracaoCandidato::totalVotos).sum();
+        if (totalVotos == 0) {
+            return new ResultadoCargo(cargo, SituacaoCargo.SEM_VOTOS, 0, null, false, null, List.of(), candidatos);
         }
-        List<ApuracaoCandidato> empatados = linhas.stream()
-                .filter(linha -> linha.totalVotos() == maiorVotacao)
-                .toList();
-        ApuracaoCandidato vencedor = empatados.stream()
-                .min(Comparator.comparing(ApuracaoCandidato::dataNascimento)
-                        .thenComparingInt(ApuracaoCandidato::numero))
-                .orElseThrow();
-        return new ResultadoCargo(cargo, paraDto(vencedor), empatados.size() > 1, candidatos);
+        List<ApuracaoCandidato> classificados = linhas.stream().sorted(CLASSIFICACAO).toList();
+        ApuracaoCandidato primeiro = classificados.get(0);
+        boolean empateNoPrimeiro = classificados.size() > 1
+                && classificados.get(1).totalVotos() == primeiro.totalVotos();
+        LinhaApuracao maisVotado = paraDto(primeiro);
+
+        boolean maioriaAbsoluta = primeiro.totalVotos() * 2 > totalVotos;
+        if (turno == 2 || maioriaAbsoluta) {
+            return new ResultadoCargo(cargo, SituacaoCargo.ELEITO, totalVotos, maisVotado, empateNoPrimeiro,
+                    maisVotado, List.of(), candidatos);
+        }
+        List<LinhaApuracao> segundoTurno = classificados.stream().limit(2).map(this::paraDto).toList();
+        return new ResultadoCargo(cargo, SituacaoCargo.SEGUNDO_TURNO, totalVotos, maisVotado, empateNoPrimeiro,
+                null, segundoTurno, candidatos);
     }
 
     private Cargo cargoDoCandidato(UsuarioAutenticado usuario, Long eleicaoId, Cargo pedido) {

@@ -15,20 +15,32 @@ export interface LinhaApuracao {
 }
 
 /**
- * Votos de um cargo. No resultado final (record ResultadoCargo) traz também o mais votado:
- * nulo quando o cargo não teve votos; com empate em votos vence o candidato mais velho
- * e desempatePorIdade vem true.
+ * Desfecho de um cargo no resultado final (enum SituacaoCargo do back-end):
+ * ELEITO (1º turno com mais de 50% dos votos, ou o mais votado do 2º turno),
+ * SEGUNDO_TURNO (1º turno sem maioria absoluta) ou SEM_VOTOS.
+ */
+export type SituacaoCargo = 'ELEITO' | 'SEGUNDO_TURNO' | 'SEM_VOTOS';
+
+/**
+ * Votos de um cargo. No resultado final (record ResultadoCargo) traz também o desfecho:
+ * a situação, o total de votos do cargo (base do percentual), o mais votado (empate em votos
+ * vence o mais velho e desempatePorIdade vem true), o eleito e os dois do 2º turno.
  */
 export interface ApuracaoPorCargo {
   cargo: Cargo;
   candidatos: LinhaApuracao[];
+  situacao?: SituacaoCargo;
+  totalVotos?: number;
   maisVotado?: LinhaApuracao | null;
   desempatePorIdade?: boolean;
+  eleito?: LinhaApuracao | null;
+  segundoTurno?: LinhaApuracao[];
 }
 
 /** Resultado final de uma eleição encerrada (record ResultadoFinal). */
 export interface ResultadoFinal {
   eleicaoId: number;
+  turno: number;
   cargos: ApuracaoPorCargo[];
 }
 
