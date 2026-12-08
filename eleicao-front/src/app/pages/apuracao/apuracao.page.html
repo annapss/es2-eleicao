@@ -18,7 +18,9 @@
           <p class="texto-secundario">Você acompanha o cargo que disputa: <strong>{{ rotuloCargo[cargo] }}</strong>.</p>
         }
         @if (!final) {
-          <p class="texto-secundario">Puxe a tela para baixo para atualizar os votos.</p>
+          <p class="texto-secundario">
+            {{ noComputador ? 'Use o botão "Atualizar" para ver os votos mais recentes.' : 'Puxe a tela para baixo para atualizar os votos.' }}
+          </p>
         }
       </section>
       @for (grupo of grupos(); track grupo.cargo) {
@@ -68,6 +70,12 @@
       }
     } @else {
       <app-lista-vazia titulo="Consulta indisponível" [texto]="mensagemIndisponivel" />
+    }
+    @if (noComputador && !carregando()) {
+      <ion-button class="botao-atualizar" fill="outline" [disabled]="atualizando()" (click)="atualizar()">
+        <ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
+        {{ atualizando() ? 'Atualizando...' : 'Atualizar' }}
+      </ion-button>
     }
   </div>
 </ion-content>
