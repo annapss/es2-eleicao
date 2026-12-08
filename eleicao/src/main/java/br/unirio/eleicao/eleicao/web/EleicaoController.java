@@ -3,7 +3,6 @@ package br.unirio.eleicao.eleicao.web;
 import br.unirio.eleicao.eleicao.servico.EleicaoDto;
 import br.unirio.eleicao.eleicao.servico.EleicaoServico;
 import br.unirio.eleicao.eleicao.servico.NovaEleicao;
-import br.unirio.eleicao.eleicao.servico.NovaEleicaoDoisTurnos;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -37,16 +36,6 @@ public class EleicaoController {
     @ResponseStatus(HttpStatus.CREATED)
     public EleicaoDto criar(@Valid @RequestBody NovaEleicao dados) {
         return servico.criar(dados);
-    }
-
-    @Operation(summary = "Cadastrar 1º e 2º turno juntos",
-            description = "Cria as duas eleições AGENDADAS na mesma transação: se uma falhar, nenhuma é salva. "
-                    + "Data no passado ou data do 2º turno igual ou anterior à do 1º retornam 422; "
-                    + "data já ocupada por outra eleição retorna 409.")
-    @PostMapping("/dois-turnos")
-    @ResponseStatus(HttpStatus.CREATED)
-    public List<EleicaoDto> criarDoisTurnos(@Valid @RequestBody NovaEleicaoDoisTurnos dados) {
-        return servico.criarDoisTurnos(dados);
     }
 
     @Operation(summary = "Listar eleições")

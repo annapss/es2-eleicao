@@ -4,8 +4,8 @@
   <div class="conteudo-estreito">
     <form class="cartao" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
       <p class="texto-secundario introducao">
-        Informe as datas do 1º e do 2º turno. As duas eleições são cadastradas como <strong>Agendadas</strong>
-        e a votação só começa quando você abrir cada uma.
+        Escolha o turno e informe a data e os horários. Cadastre cada turno separadamente; a eleição ficará
+        <strong>Agendada</strong> até você abrir a votação. O 2º turno só pode ser cadastrado após um 1º turno.
       </p>
 
       @if (erro()) {
@@ -15,52 +15,62 @@
         </div>
       }
 
-      @for (turno of turnos; track turno.chave) {
-        <fieldset [formGroupName]="turno.chave">
-          <legend>{{ turno.titulo }}</legend>
+      <ion-select
+        class="campo"
+        formControlName="turno"
+        label="Turno"
+        labelPlacement="stacked"
+        fill="outline"
+        interface="popover"
+        [class.ion-invalid]="campoInvalido('turno')"
+        [class.ion-touched]="campoInvalido('turno')"
+        errorText="Escolha o turno."
+      >
+        @for (turno of turnos; track turno.valor) {
+          <ion-select-option [value]="turno.valor">{{ turno.titulo }}</ion-select-option>
+        }
+      </ion-select>
 
-          <ion-input
-            class="campo"
-            type="date"
-            formControlName="data"
-            label="Data"
-            labelPlacement="stacked"
-            fill="outline"
-            [min]="hoje"
-            [class.ion-invalid]="campoInvalido(turno.chave, 'data')"
-            [class.ion-touched]="campoInvalido(turno.chave, 'data')"
-            [errorText]="erroData(turno.chave)"
-          ></ion-input>
+      <ion-input
+        class="campo"
+        type="date"
+        formControlName="data"
+        label="Data"
+        labelPlacement="stacked"
+        fill="outline"
+        [min]="hoje"
+        [class.ion-invalid]="campoInvalido('data')"
+        [class.ion-touched]="campoInvalido('data')"
+        [errorText]="erroData()"
+      ></ion-input>
 
-          <div class="horarios">
-            <ion-input
-              class="campo"
-              type="time"
-              formControlName="horaAbertura"
-              label="Abertura"
-              labelPlacement="stacked"
-              fill="outline"
-              [class.ion-invalid]="campoInvalido(turno.chave, 'horaAbertura')"
-              [class.ion-touched]="campoInvalido(turno.chave, 'horaAbertura')"
-              errorText="Informe o horário."
-            ></ion-input>
-            <ion-input
-              class="campo"
-              type="time"
-              formControlName="horaEncerramento"
-              label="Encerramento"
-              labelPlacement="stacked"
-              fill="outline"
-              [class.ion-invalid]="campoInvalido(turno.chave, 'horaEncerramento')"
-              [class.ion-touched]="campoInvalido(turno.chave, 'horaEncerramento')"
-              errorText="Informe o horário."
-            ></ion-input>
-          </div>
+      <div class="horarios">
+        <ion-input
+          class="campo"
+          type="time"
+          formControlName="horaAbertura"
+          label="Abertura"
+          labelPlacement="stacked"
+          fill="outline"
+          [class.ion-invalid]="campoInvalido('horaAbertura')"
+          [class.ion-touched]="campoInvalido('horaAbertura')"
+          errorText="Informe o horário."
+        ></ion-input>
+        <ion-input
+          class="campo"
+          type="time"
+          formControlName="horaEncerramento"
+          label="Encerramento"
+          labelPlacement="stacked"
+          fill="outline"
+          [class.ion-invalid]="campoInvalido('horaEncerramento')"
+          [class.ion-touched]="campoInvalido('horaEncerramento')"
+          errorText="Informe o horário."
+        ></ion-input>
+      </div>
 
-          @if (horarioInvalido(turno.chave)) {
-            <p class="erro-campo" role="alert">O encerramento deve ser depois da abertura.</p>
-          }
-        </fieldset>
+      @if (horarioInvalido()) {
+        <p class="erro-campo" role="alert">O encerramento deve ser depois da abertura.</p>
       }
 
       <ion-button type="submit" expand="block" [disabled]="enviando()">

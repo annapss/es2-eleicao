@@ -27,19 +27,6 @@ export interface Eleicao {
   status: StatusEleicao;
 }
 
-/** Data e horários de um turno (record DadosTurno). */
-export interface DadosTurno {
-  data: string;
-  horaAbertura: string;
-  horaEncerramento: string;
-}
-
-/** Corpo do POST /api/eleicoes/dois-turnos: o 2º turno deve ter data posterior ao 1º. */
-export interface NovaEleicaoDoisTurnos {
-  primeiroTurno: DadosTurno;
-  segundoTurno: DadosTurno;
-}
-
 /** Corpo do POST /api/eleicoes (record NovaEleicao). */
 export interface NovaEleicao {
   data: string;

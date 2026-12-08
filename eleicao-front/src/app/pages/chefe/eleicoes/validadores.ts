@@ -47,19 +47,3 @@ export function dataOcupadaValidator(datasOcupadas: () => ReadonlySet<string>): 
     return data && datasOcupadas().has(data) ? { dataOcupada: true } : null;
   };
 }
-
-/**
- * Validador do campo de data do 2º turno: deve ser posterior à data do 1º turno.
- * Fica no próprio campo (form.segundoTurno.data) para o erro aparecer nele; lê a data
- * do 1º turno subindo dois níveis (data → grupo segundoTurno → formulário).
- * As datas vêm como "yyyy-MM-dd", que pode ser comparado como texto.
- * Devolve { segundoTurnoAntes: true } quando a regra é violada.
- */
-export const segundoTurnoPosteriorValidator: ValidatorFn = (
-  controle: AbstractControl,
-): ValidationErrors | null => {
-  const dataSegundo = controle.value as string | null;
-  const dataPrimeiro = controle.parent?.parent?.get('primeiroTurno.data')?.value as string | null;
-  if (!dataPrimeiro || !dataSegundo) return null;
-  return dataSegundo > dataPrimeiro ? null : { segundoTurnoAntes: true };
-};

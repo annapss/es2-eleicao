@@ -1,0 +1,66 @@
+<app-cabecalho
+  [titulo]="editando() ? 'Editar partido' : 'Cadastrar partido'"
+  voltarPara="/chefe/partidos"
+/>
+
+<ion-content class="ion-padding">
+  <div class="conteudo-estreito">
+    @if (carregando()) {
+      <app-carregando texto="Carregando partido..." />
+    } @else if (naoEncontrado()) {
+      <app-lista-vazia
+        titulo="Partido não encontrado"
+        texto="O partido solicitado não existe ou foi removido."
+        icone="flag-outline"
+      >
+        <ion-button routerLink="/chefe/partidos" routerDirection="back">
+          Voltar para partidos
+        </ion-button>
+      </app-lista-vazia>
+    } @else if (erroCarregamento(); as mensagem) {
+      <app-mensagem-erro [mensagem]="mensagem" (tentarNovamente)="carregarPartido()" />
+    } @else {
+      <form class="cartao" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+        @if (erro()) {
+          <div class="aviso-erro" role="alert">
+            <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+            <span>{{ erro() }}</span>
+          </div>
+        }
+
+        <ion-input
+          class="campo"
+          formControlName="sigla"
+          label="Sigla"
+          labelPlacement="stacked"
+          fill="outline"
+          maxlength="20"
+          autocapitalize="characters"
+          [class.ion-invalid]="campoInvalido('sigla')"
+          [class.ion-touched]="campoInvalido('sigla')"
+          errorText="Informe a sigla do partido."
+        ></ion-input>
+
+        <ion-input
+          class="campo"
+          formControlName="nome"
+          label="Nome"
+          labelPlacement="stacked"
+          fill="outline"
+          maxlength="100"
+          [class.ion-invalid]="campoInvalido('nome')"
+          [class.ion-touched]="campoInvalido('nome')"
+          errorText="Informe o nome do partido."
+        ></ion-input>
+
+        <ion-button type="submit" expand="block" [disabled]="enviando()">
+          @if (enviando()) {
+            <app-carregando [compacto]="true" />
+          } @else {
+            {{ editando() ? 'Salvar alterações' : 'Cadastrar partido' }}
+          }
+        </ion-button>
+      </form>
+    }
+  </div>
+</ion-content>

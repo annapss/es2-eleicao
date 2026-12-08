@@ -1,15 +1,14 @@
 .conteudo-estreito {
-  padding-bottom: 32px;
+  padding-bottom: 80px;
+}
 
-  form h2,
-  .titulo-lista {
-    margin: 0 0 14px;
-    font-size: 1.15rem;
-  }
+.busca {
+  padding: 0 0 8px;
+}
 
-  .campo {
-    margin-bottom: 14px;
-  }
+.contagem {
+  margin: 0 4px 10px;
+  font-size: 0.85rem;
 }
 
 .partido {
@@ -32,12 +31,12 @@
     text-align: center;
   }
 
-  h3,
+  h2,
   p {
     margin: 0;
   }
 
-  h3 {
+  h2 {
     font-size: 1.05rem;
   }
 
