@@ -10,7 +10,9 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint",
-    "postinstall": "node scripts/criar-api-config.mjs"
+    "postinstall": "node scripts/criar-api-config.mjs",
+    "icones": "node scripts/gerar-icones.mjs",
+    "capacitor:sync:after": "node scripts/gerar-icones.mjs"
   },
   "private": true,
   "dependencies": {
