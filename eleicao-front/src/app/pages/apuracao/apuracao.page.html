@@ -27,23 +27,42 @@
         <section class="cartao">
           <h2>{{ rotuloCargo[grupo.cargo] }}</h2>
           @if (final) {
-            @if (grupo.maisVotado; as vencedor) {
+            @if (grupo.situacao === 'ELEITO' && grupo.eleito; as eleito) {
               <div class="vencedor">
                 <ion-icon name="trophy" color="secondary" aria-hidden="true"></ion-icon>
                 <div>
-                  <span class="etiqueta">Mais votado</span>
-                  <p><strong>{{ vencedor.candidato }}</strong></p>
+                  <span class="etiqueta">Eleito</span>
+                  <p><strong>{{ eleito.candidato }}</strong></p>
                   <p class="texto-secundario">
-                    {{ vencedor.numero }} · {{ vencedor.partido }} ·
-                    {{ vencedor.totalVotos }} {{ vencedor.totalVotos === 1 ? 'voto' : 'votos' }}
+                    {{ eleito.numero }} · {{ eleito.partido }} ·
+                    {{ eleito.totalVotos }} {{ eleito.totalVotos === 1 ? 'voto' : 'votos' }}
+                    ({{ percentual(grupo, eleito) }})
                   </p>
+                  @if (turno() === 1) {
+                    <p class="texto-secundario">Eleito no 1º turno, com mais de 50% dos votos.</p>
+                  }
                   @if (grupo.desempatePorIdade) {
                     <p class="texto-secundario">Empate em votos: venceu o candidato mais velho.</p>
                   }
                 </div>
               </div>
+            } @else if (grupo.situacao === 'SEGUNDO_TURNO') {
+              <div class="segundo-turno">
+                <ion-icon name="git-compare-outline" color="primary" aria-hidden="true"></ion-icon>
+                <div>
+                  <span class="etiqueta">Vai para o 2º turno</span>
+                  <p class="texto-secundario">Nenhum candidato teve mais de 50% dos votos. Disputam o 2º turno:</p>
+                  @for (finalista of grupo.segundoTurno ?? []; track finalista.candidatoId) {
+                    <p>
+                      <strong>{{ finalista.candidato }}</strong>
+                      <span class="texto-secundario"> · {{ finalista.numero }} · {{ percentual(grupo, finalista) }}</span>
+                    </p>
+                  }
+                  <p class="texto-secundario">O 2º turno é cadastrado pelo Chefe da Seção.</p>
+                </div>
+              </div>
             } @else if (grupo.candidatos.length) {
-              <p class="texto-secundario">Nenhum voto neste cargo: sem mais votado.</p>
+              <p class="texto-secundario">Nenhum voto neste cargo: sem eleito.</p>
             }
           }
           @if (grupo.candidatos.length) {
@@ -55,9 +74,14 @@
                     <p>{{ linha.numero }} · {{ linha.partido }}</p>
                   </ion-label>
                   @if (ehVencedor(grupo, linha)) {
-                    <ion-badge slot="end" color="secondary">Vencedor</ion-badge>
+                    <ion-badge slot="end" color="secondary">Eleito</ion-badge>
+                  } @else if (ehFinalista(grupo, linha)) {
+                    <ion-badge slot="end" color="primary">2º turno</ion-badge>
                   }
-                  <ion-note slot="end">{{ linha.totalVotos }} {{ linha.totalVotos === 1 ? 'voto' : 'votos' }}</ion-note>
+                  <ion-note slot="end">
+                    {{ linha.totalVotos }} {{ linha.totalVotos === 1 ? 'voto' : 'votos' }}
+                    @if (final) { · {{ percentual(grupo, linha) }} }
+                  </ion-note>
                 </ion-item>
               }
             </ion-list>

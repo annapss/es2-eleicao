@@ -14,6 +14,7 @@ describe('ApuracaoPage', () => {
   const api = environment.apiUrl;
   const aberta = { id: 2, status: 'ABERTA', data: '2026-12-06', turno: 2 };
   const encerrada = { ...aberta, id: 1, status: 'ENCERRADA', turno: 1 };
+  const segundoTurnoEncerrado = { ...encerrada, id: 3, turno: 2, data: '2026-11-29' };
   const linha = { candidatoId: 1, candidato: 'Lia', numero: 15, partido: 'ABC', cargo: 'GOVERNADOR', totalVotos: 2 };
   const outra = { ...linha, candidatoId: 2, candidato: 'Rui', numero: 25, totalVotos: 1 };
 
@@ -35,7 +36,7 @@ describe('ApuracaoPage', () => {
     const fixture = TestBed.createComponent(ApuracaoPage);
     const http = TestBed.inject(HttpTestingController);
     fixture.componentInstance.ionViewWillEnter();
-    http.expectOne(api + '/apuracao/eleicoes').flush([aberta, encerrada]);
+    http.expectOne(api + '/apuracao/eleicoes').flush([aberta, encerrada, segundoTurnoEncerrado]);
     return { fixture, http, texto: () => fixture.nativeElement.textContent as string };
   }
 
@@ -135,45 +136,85 @@ describe('ApuracaoPage', () => {
     http.verify();
   });
 
-  it('FE-27 e FE-28: mostra o resultado e destaca o mais votado', () => {
+  it('FE-27 e FE-28: 1º turno com mais de 50% destaca o eleito', () => {
     const { fixture, http, texto } = criar(true, '1');
     http.expectOne(api + '/apuracao/eleicoes/1/resultado').flush({
       eleicaoId: 1,
-      cargos: [{ cargo: 'GOVERNADOR', maisVotado: linha, desempatePorIdade: false, candidatos: [linha, outra] }],
+      turno: 1,
+      cargos: [{
+        cargo: 'GOVERNADOR', situacao: 'ELEITO', totalVotos: 3, maisVotado: linha, eleito: linha,
+        desempatePorIdade: false, segundoTurno: [], candidatos: [linha, outra],
+      }],
     });
     fixture.detectChanges();
 
-    expect(texto()).toContain('Mais votado');
     expect(fixture.nativeElement.querySelector('.vencedor').textContent).toContain('Lia');
+    expect(texto()).toContain('Eleito no 1º turno, com mais de 50% dos votos.');
+    expect(texto()).toContain('66,7%');
     expect(fixture.nativeElement.querySelectorAll('.item-vencedor').length).toBe(1);
-    expect(texto()).toContain('Vencedor');
+    expect(fixture.nativeElement.querySelector('.segundo-turno')).toBeNull();
     expect(texto()).not.toContain('Empate em votos');
     http.verify();
   });
 
-  it('FE-28: avisa quando o empate foi decidido pela idade', () => {
+  it('1º turno sem maioria absoluta mostra os dois que vão para o 2º turno', () => {
     const { fixture, http, texto } = criar(true, '1');
+    const terceiro = { ...outra, candidatoId: 3, candidato: 'Ivo', numero: 35 };
     http.expectOne(api + '/apuracao/eleicoes/1/resultado').flush({
       eleicaoId: 1,
-      cargos: [{ cargo: 'GOVERNADOR', maisVotado: linha, desempatePorIdade: true, candidatos: [linha, { ...outra, totalVotos: 2 }] }],
+      turno: 1,
+      cargos: [{
+        cargo: 'GOVERNADOR', situacao: 'SEGUNDO_TURNO', totalVotos: 4, maisVotado: linha, eleito: null,
+        desempatePorIdade: false, segundoTurno: [linha, outra], candidatos: [linha, outra, terceiro],
+      }],
+    });
+    fixture.detectChanges();
+
+    const bloco: HTMLElement = fixture.nativeElement.querySelector('.segundo-turno');
+    expect(bloco.textContent).toContain('Vai para o 2º turno');
+    expect(bloco.textContent).toContain('Lia');
+    expect(bloco.textContent).toContain('Rui');
+    expect(bloco.textContent).not.toContain('Ivo');
+    expect(bloco.textContent).toContain('50,0%');
+    expect(texto()).toContain('O 2º turno é cadastrado pelo Chefe da Seção.');
+    expect(fixture.nativeElement.querySelector('.vencedor')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('ion-badge').length).toBe(2);
+    http.verify();
+  });
+
+  it('FE-28: no 2º turno avisa quando o empate foi decidido pela idade', () => {
+    const { fixture, http, texto } = criar(true, '3');
+    http.expectOne(api + '/apuracao/eleicoes/3/resultado').flush({
+      eleicaoId: 3,
+      turno: 2,
+      cargos: [{
+        cargo: 'GOVERNADOR', situacao: 'ELEITO', totalVotos: 4, maisVotado: linha, eleito: linha,
+        desempatePorIdade: true, segundoTurno: [], candidatos: [linha, { ...outra, totalVotos: 2 }],
+      }],
     });
     fixture.detectChanges();
 
     expect(texto()).toContain('Empate em votos: venceu o candidato mais velho.');
+    expect(texto()).not.toContain('Eleito no 1º turno');
     http.verify();
   });
 
-  it('FE-28: cargo sem votos não tem mais votado', () => {
+  it('FE-28: cargo sem votos não tem eleito', () => {
     const { fixture, http, texto } = criar(true, '1');
     const semVoto = { ...linha, totalVotos: 0 };
     http.expectOne(api + '/apuracao/eleicoes/1/resultado').flush({
       eleicaoId: 1,
-      cargos: [{ cargo: 'GOVERNADOR', maisVotado: null, desempatePorIdade: false, candidatos: [semVoto] }],
+      turno: 1,
+      cargos: [{
+        cargo: 'GOVERNADOR', situacao: 'SEM_VOTOS', totalVotos: 0, maisVotado: null, eleito: null,
+        desempatePorIdade: false, segundoTurno: [], candidatos: [semVoto],
+      }],
     });
     fixture.detectChanges();
 
     expect(texto()).toContain('Nenhum voto neste cargo');
     expect(fixture.nativeElement.querySelector('.vencedor')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.segundo-turno')).toBeNull();
     http.verify();
   });
 

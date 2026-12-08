@@ -41,6 +41,15 @@ interface Apuracao {
   styles: `
     .cartao { margin-bottom: 12px; }
     ion-note { white-space: nowrap; }
+    .segundo-turno {
+      display: flex; gap: 12px; align-items: flex-start;
+      padding: 12px; margin: 8px 0 12px;
+      border-radius: 12px;
+      background: rgba(var(--ion-color-primary-rgb), 0.08);
+      border: 1px solid var(--ion-color-primary);
+    }
+    .segundo-turno ion-icon { font-size: 28px; flex-shrink: 0; }
+    .segundo-turno p { margin: 2px 0 0; }
     .vencedor {
       display: flex; gap: 12px; align-items: center;
       padding: 12px; margin: 8px 0 12px;
@@ -74,6 +83,8 @@ export class ApuracaoPage {
   readonly atualizando = signal(false);
   readonly erro = signal<string | null>(null);
   readonly rotuloCargo = ROTULO_CARGO;
+  /** Turno da eleição consultada: no 1º turno só é eleito quem passa de 50% dos votos. */
+  readonly turno = computed(() => this.eleicao()?.turno);
   /** No computador não há o gesto de puxar a tela: a página mostra o botão "Atualizar". */
   readonly noComputador = inject(Platform).is('desktop');
 
@@ -100,8 +111,21 @@ export class ApuracaoPage {
     this.buscar(false, evento ? () => void evento.detail.complete() : undefined);
   }
 
+  /** Percentual dos votos do cargo, como texto (ex.: "60,0%"). */
+  percentual(grupo: ApuracaoPorCargo, linha: LinhaApuracao): string {
+    const total = grupo.totalVotos ?? 0;
+    const valor = total > 0 ? (linha.totalVotos * 100) / total : 0;
+    return valor.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+  }
+
+  /** Candidato que disputa o 2º turno (1º turno sem maioria absoluta). */
+  ehFinalista(grupo: ApuracaoPorCargo, linha: LinhaApuracao): boolean {
+    return this.final && grupo.situacao === 'SEGUNDO_TURNO'
+      && (grupo.segundoTurno ?? []).some((finalista) => finalista.candidatoId === linha.candidatoId);
+  }
+
   ehVencedor(grupo: ApuracaoPorCargo, linha: LinhaApuracao): boolean {
-    return this.final && grupo.maisVotado?.candidatoId === linha.candidatoId;
+    return this.final && grupo.situacao === 'ELEITO' && grupo.eleito?.candidatoId === linha.candidatoId;
   }
 
   private buscar(mostrarCarregando: boolean, aoTerminar?: () => void): void {
