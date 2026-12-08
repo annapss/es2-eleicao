@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { IonicModule, RefresherCustomEvent } from '@ionic/angular/lazy';
+import { IonicModule, Platform, RefresherCustomEvent } from '@ionic/angular/lazy';
 
 import { environment } from '../../../environments/environment';
 import { Perfil } from '../../models/perfil';
@@ -17,7 +17,7 @@ describe('ApuracaoPage', () => {
   const linha = { candidatoId: 1, candidato: 'Lia', numero: 15, partido: 'ABC', cargo: 'GOVERNADOR', totalVotos: 2 };
   const outra = { ...linha, candidatoId: 2, candidato: 'Rui', numero: 25, totalVotos: 1 };
 
-  function criar(resultadoFinal: boolean, eleicaoId: string | null, perfil: Perfil = 'ELEITOR') {
+  function criar(resultadoFinal: boolean, eleicaoId: string | null, perfil: Perfil = 'ELEITOR', computador = false) {
     TestBed.configureTestingModule({
       imports: [IonicModule.forRoot(), ApuracaoPage],
       providers: [
@@ -30,6 +30,8 @@ describe('ApuracaoPage', () => {
         } } },
       ],
     });
+    // Usa o Platform real (a navegação do cabeçalho depende dele) e só simula computador ou celular.
+    vi.spyOn(TestBed.inject(Platform), 'is').mockImplementation((plataforma) => plataforma === 'desktop' && computador);
     const fixture = TestBed.createComponent(ApuracaoPage);
     const http = TestBed.inject(HttpTestingController);
     fixture.componentInstance.ionViewWillEnter();
@@ -74,6 +76,34 @@ describe('ApuracaoPage', () => {
 
     expect(texto()).toContain('3 votos');
     expect(complete).toHaveBeenCalledTimes(1);
+    http.verify();
+  });
+
+  it('FE-25: no computador mostra o botão "Atualizar", que consulta de novo', () => {
+    const { fixture, http, texto } = criar(false, '2', 'ELEITOR', true);
+    http.expectOne(api + '/apuracao/eleicoes/2/parcial').flush([linha]);
+    fixture.detectChanges();
+
+    const botao: HTMLElement = fixture.nativeElement.querySelector('.botao-atualizar');
+    expect(botao).not.toBeNull();
+    expect(texto()).toContain('Use o botão "Atualizar"');
+
+    botao.click();
+    http.expectOne(api + '/apuracao/eleicoes').flush([aberta, encerrada]);
+    http.expectOne(api + '/apuracao/eleicoes/2/parcial').flush([{ ...linha, totalVotos: 5 }]);
+    fixture.detectChanges();
+
+    expect(texto()).toContain('5 votos');
+    http.verify();
+  });
+
+  it('FE-25: no celular não mostra o botão, só o puxar para atualizar', () => {
+    const { fixture, http, texto } = criar(false, '2');
+    http.expectOne(api + '/apuracao/eleicoes/2/parcial').flush([linha]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.botao-atualizar')).toBeNull();
+    expect(texto()).toContain('Puxe a tela para baixo');
     http.verify();
   });
 

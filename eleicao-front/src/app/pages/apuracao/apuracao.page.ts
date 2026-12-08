@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { IonicModule, RefresherCustomEvent } from '@ionic/angular/lazy';
+import { IonicModule, Platform, RefresherCustomEvent } from '@ionic/angular/lazy';
 import { Observable, finalize, map, of, switchMap } from 'rxjs';
 
 import { ComponentesModule } from '../../components/componentes.module';
@@ -50,6 +50,7 @@ interface Apuracao {
     }
     .vencedor ion-icon { font-size: 32px; flex-shrink: 0; }
     .vencedor p { margin: 2px 0 0; }
+    .botao-atualizar { margin-top: 8px; }
     .item-vencedor { --background: rgba(var(--ion-color-secondary-rgb), 0.08); font-weight: 600; }
   `,
 })
@@ -69,8 +70,12 @@ export class ApuracaoPage {
   readonly eleicao = signal<Eleicao | undefined>(undefined);
   readonly grupos = signal<ApuracaoPorCargo[]>([]);
   readonly carregando = signal(false);
+  /** Uma consulta está em andamento (desabilita o botão "Atualizar"). */
+  readonly atualizando = signal(false);
   readonly erro = signal<string | null>(null);
   readonly rotuloCargo = ROTULO_CARGO;
+  /** No computador não há o gesto de puxar a tela: a página mostra o botão "Atualizar". */
+  readonly noComputador = inject(Platform).is('desktop');
 
   /** Cargo do candidato logado, lido da própria parcial (o back-end só devolve o cargo dele). */
   readonly cargoDoCandidato = computed(() =>
@@ -86,9 +91,13 @@ export class ApuracaoPage {
     this.buscar(true);
   }
 
-  /** Pull-to-refresh: consulta de novo mantendo o conteúdo e fecha o indicador ao terminar. */
-  atualizar(evento: RefresherCustomEvent): void {
-    this.buscar(false, () => void evento.detail.complete());
+  /**
+   * Consulta de novo mantendo o conteúdo na tela.
+   * Chamado pelo pull-to-refresh (com o evento, para fechar o indicador ao terminar)
+   * ou pelo botão "Atualizar", que só aparece no computador.
+   */
+  atualizar(evento?: RefresherCustomEvent): void {
+    this.buscar(false, evento ? () => void evento.detail.complete() : undefined);
   }
 
   ehVencedor(grupo: ApuracaoPorCargo, linha: LinhaApuracao): boolean {
@@ -101,6 +110,7 @@ export class ApuracaoPage {
       return;
     }
     this.ocupado = true;
+    this.atualizando.set(true);
     if (mostrarCarregando) this.carregando.set(true);
     this.erro.set(null);
     const id = this.rota.snapshot.queryParamMap.get('eleicaoId');
@@ -110,6 +120,7 @@ export class ApuracaoPage {
       takeUntilDestroyed(this.destroyRef),
       finalize(() => {
         this.ocupado = false;
+        this.atualizando.set(false);
         this.carregando.set(false);
         aoTerminar?.();
       }),
