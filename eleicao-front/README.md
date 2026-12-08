@@ -216,4 +216,4 @@ Seção a ser completada na FE-29.
 
 ### Ícone do app
 
-O ícone fica em `src/assets/icon/icone.ico`. No navegador ele é usado direto pelo `index.html`. No APK, o `npx cap sync android` roda `scripts/gerar-icones.mjs` (script `capacitor:sync:after` do `package.json`), que gera os PNGs de `android/app/src/main/res/mipmap-*` a partir do `.ico`. Como a pasta `android/` fica fora do Git, cada máquina gera os seus. Para trocar o ícone, substitua o `.ico` (de preferência com uma imagem grande, de 512 px ou mais) e rode `npx cap sync android` ou `npm run icones`.
+O ícone fica em `src/assets/icon/icone.png`, um recorte quadrado de 512 px da foto `src/assets/icon/urna.jpg`. No navegador ele é usado direto pelo `index.html`. No APK, o `npx cap sync android` roda `scripts/gerar-icones.mjs` (script `capacitor:sync:after` do `package.json`), que gera os PNGs de `android/app/src/main/res/mipmap-*` a partir desse PNG. Como a pasta `android/` fica fora do Git, cada máquina gera os seus. Para trocar o ícone, substitua o `icone.png` por outro PNG quadrado (RGB ou RGBA de 8 bits, de 512 px ou mais) e rode `npx cap sync android` ou `npm run icones`.

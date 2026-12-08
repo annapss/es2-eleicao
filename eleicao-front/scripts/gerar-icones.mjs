@@ -1,8 +1,8 @@
-// Gera os ícones do APK a partir de src/assets/icon/icone.ico.
+// Gera os ícones do APK a partir de src/assets/icon/icone.png (recorte quadrado de urna.jpg).
 // Roda sozinho depois do `npx cap sync` (script "capacitor:sync:after" do package.json)
 // e também pode ser chamado à mão: `npm run icones`.
 // A pasta android/ fica fora do Git, então os ícones precisam ser gerados em cada máquina.
-// Não usa dependências: lê o .ico, redimensiona e grava os PNGs só com o Node.
+// Não usa dependências: lê o PNG, redimensiona e grava os PNGs só com o Node.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { deflateSync, inflateSync } from 'node:zlib';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
-const origem = join(raiz, 'src', 'assets', 'icon', 'icone.ico');
+const origem = join(raiz, 'src', 'assets', 'icon', 'icone.png');
 const res = join(raiz, 'android', 'app', 'src', 'main', 'res');
 
 // Tamanho do ícone comum (48 dp) e da camada do ícone adaptativo (108 dp) em cada densidade.
@@ -27,7 +27,7 @@ if (!existsSync(res)) {
   process.exit(0);
 }
 
-const imagem = lerIco(readFileSync(origem));
+const imagem = lerPng(readFileSync(origem));
 
 for (const [densidade, fator] of Object.entries(DENSIDADES)) {
   const pasta = join(res, `mipmap-${densidade}`);
@@ -41,54 +41,9 @@ for (const [densidade, fator] of Object.entries(DENSIDADES)) {
     gravarPng(desenhar(imagem, camada, AREA_VISIVEL_ADAPTATIVO, false)),
   );
 }
-console.log(`Ícones do APK gerados a partir de src/assets/icon/icone.ico (${imagem.largura}x${imagem.altura}).`);
+console.log(`Ícones do APK gerados a partir de src/assets/icon/icone.png (${imagem.largura}x${imagem.altura}).`);
 
-/** Lê a maior imagem do .ico, em BMP (24 ou 32 bits) ou PNG, como RGBA. */
-function lerIco(dados) {
-  const quantidade = dados.readUInt16LE(4);
-  let maior = null;
-  for (let i = 0; i < quantidade; i++) {
-    const entrada = 6 + 16 * i;
-    const largura = dados[entrada] || 256;
-    const altura = dados[entrada + 1] || 256;
-    if (!maior || largura * altura > maior.largura * maior.altura) {
-      maior = {
-        largura,
-        altura,
-        tamanho: dados.readUInt32LE(entrada + 8),
-        inicio: dados.readUInt32LE(entrada + 12),
-      };
-    }
-  }
-  const bloco = dados.subarray(maior.inicio, maior.inicio + maior.tamanho);
-  return bloco[0] === 0x89 ? lerPng(bloco) : lerBmp(bloco);
-}
-
-function lerBmp(bloco) {
-  const cabecalho = bloco.readUInt32LE(0);
-  const largura = bloco.readInt32LE(4);
-  const altura = bloco.readInt32LE(8) / 2;
-  const bits = bloco.readUInt16LE(14);
-  if (bits !== 32 && bits !== 24) {
-    throw new Error(`icone.ico com ${bits} bits por pixel: use uma imagem de 24 ou 32 bits.`);
-  }
-  const bytes = bits / 8;
-  const linha = Math.ceil((largura * bits) / 32) * 4;
-  const pixels = new Uint8Array(largura * altura * 4);
-  for (let y = 0; y < altura; y++) {
-    const inicio = cabecalho + (altura - 1 - y) * linha;
-    for (let x = 0; x < largura; x++) {
-      const de = inicio + x * bytes;
-      const para = (y * largura + x) * 4;
-      pixels[para] = bloco[de + 2];
-      pixels[para + 1] = bloco[de + 1];
-      pixels[para + 2] = bloco[de];
-      pixels[para + 3] = bits === 32 ? bloco[de + 3] : 255;
-    }
-  }
-  return { largura, altura, pixels };
-}
-
+/** Lê um PNG RGB ou RGBA de 8 bits, sem entrelaçamento, como RGBA. */
 function lerPng(bloco) {
   let posicao = 8;
   let largura = 0;
@@ -104,7 +59,7 @@ function lerPng(bloco) {
       altura = conteudo.readUInt32BE(4);
       tipo = conteudo[9];
       if (conteudo[8] !== 8 || (tipo !== 2 && tipo !== 6) || conteudo[12] !== 0) {
-        throw new Error('icone.ico com PNG não suportado: use RGB ou RGBA de 8 bits, sem entrelaçamento.');
+        throw new Error('icone.png não suportado: use RGB ou RGBA de 8 bits, sem entrelaçamento.');
       }
     } else if (nome === 'IDAT') {
       partes.push(conteudo);
@@ -175,7 +130,11 @@ function desenhar(imagem, lado, escala, redondo) {
         cobertura = Math.min(1, Math.max(0, raio - distancia + 0.5));
         if (cobertura === 0) continue;
       }
-      const cor = amostrar(imagem, corteX + u * corte - 0.5, corteY + v * corte - 0.5);
+      const passo = corte / conteudo;
+      const cor =
+        passo > 1
+          ? media(imagem, corteX + u * corte - passo / 2, corteY + v * corte - passo / 2, passo)
+          : amostrar(imagem, corteX + u * corte - 0.5, corteY + v * corte - 0.5);
       const para = (y * lado + x) * 4;
       pixels[para] = cor[0];
       pixels[para + 1] = cor[1];
@@ -184,6 +143,23 @@ function desenhar(imagem, lado, escala, redondo) {
     }
   }
   return { largura: lado, altura: lado, pixels };
+}
+
+/** Média dos pixels do quadrado de lado `passo` a partir de (x, y), usada ao reduzir a imagem. */
+function media(imagem, x, y, passo) {
+  const x0 = Math.max(0, Math.floor(x));
+  const y0 = Math.max(0, Math.floor(y));
+  const x1 = Math.min(imagem.largura, Math.ceil(x + passo));
+  const y1 = Math.min(imagem.altura, Math.ceil(y + passo));
+  const soma = [0, 0, 0, 0];
+  for (let py = y0; py < y1; py++) {
+    for (let px = x0; px < x1; px++) {
+      const de = (py * imagem.largura + px) * 4;
+      for (let canal = 0; canal < 4; canal++) soma[canal] += imagem.pixels[de + canal];
+    }
+  }
+  const total = Math.max(1, (x1 - x0) * (y1 - y0));
+  return soma.map((valor) => Math.round(valor / total));
 }
 
 /** Cor da imagem na posição (x, y), com interpolação bilinear. */
